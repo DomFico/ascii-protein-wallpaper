@@ -153,6 +153,9 @@ impl Desk {
         Ok((screen, mon, area))
     }
 
+    /// Only macOS colors its bar from the desktop picture.
+    pub fn match_bar(&self, _on: bool, _bg: Rgb) {}
+
     pub fn make_windows(&mut self, whole: Rect, p: Rect, bg: Rgb, field: bool) -> Res<()> {
         let pixel = (bg.0 as u32) << 16 | (bg.1 as u32) << 8 | bg.2 as u32;
         let visual = self.c.setup().roots.iter().find(|s| s.root == self.root).map_or(0, |s| s.root_visual);

@@ -223,6 +223,7 @@ fn start() -> Res<()> {
         cfg, desk,
     };
     app.measure()?;
+    app.desk.match_bar(app.cfg.desktop.match_menu_bar, app.cfg.background());
     let panel = app.panel_rect();
     app.desk.make_windows(app.screen, panel, app.cfg.background(), app.cfg.desktop.field)?;
     app.shape_panel()?;
@@ -420,7 +421,12 @@ impl App {
         self.cfg_error = None;
         self.panel_dirty = true;
         if c != self.cfg {
+            let bar = |c: &Config| (c.desktop.match_menu_bar, c.background());
+            let (old, new) = (bar(&self.cfg), bar(&c));
             self.cfg = c;
+            if old != new {
+                self.desk.match_bar(new.0, new.1);
+            }
             self.measure()?;
             self.rebuild()?;
             self.choose();

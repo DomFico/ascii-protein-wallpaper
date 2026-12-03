@@ -204,6 +204,9 @@ impl Desk {
         }
     }
 
+    /// Only macOS colors its bar from the desktop picture.
+    pub fn match_bar(&self, _on: bool, _bg: Rgb) {}
+
     pub fn make_windows(&mut self, screen: Rect, panel: Rect, _bg: Rgb, field: bool) -> Res<()> {
         self.screen = screen;
         self.make_wall()?;
