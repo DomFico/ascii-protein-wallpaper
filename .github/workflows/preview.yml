@@ -37,6 +37,12 @@ jobs:
           $B >> shots/log.txt 2>&1
           $B stop; sleep 1; kill -0 $P 2>/dev/null && echo "still running" >> shots/log.txt
           cat shots/log.txt
+          echo "== installer"; mkdir rel; cp target/release/ascii-protein-wallpaper LICENSE rel/
+          F=ascii-protein-wallpaper-mac-aarch64.tar.gz; tar -czf $F -C rel ascii-protein-wallpaper LICENSE; shasum -a 256 $F > $F.sha256
+          APW_FROM=file://$PWD sh install.sh; pgrep -fl .local/bin/ascii; plutil -lint ~/Library/LaunchAgents/ascii-protein-wallpaper.plist
+          APW_FROM=file://$PWD sh install.sh; pgrep -fl .local/bin/ascii
+          sh install.sh --remove; sleep 1; pgrep -fl .local/bin/ascii; ls ~/.local/bin ~/Library/LaunchAgents
+          exit 0
       - uses: actions/upload-artifact@v4
         with: { name: mac, path: shots }
   windows:
@@ -92,6 +98,19 @@ jobs:
           Select-String -Path "$env:APPDATA\ascii-protein-wallpaper\config.toml" -Pattern '^(yaw|pitch|roll)' | ForEach-Object Line | Tee-Object -Append shots/log.txt
           go stop; Start-Sleep 1; "exited after stop: $($p.HasExited)" | Tee-Object -Append shots/log.txt
           shot '6-stopped'; Get-Content shots/err.txt
+          (Get-ChildItem C:\Windows\Fonts -Include *consol*,*casc*,cour*,lucon* -Recurse).Name -join ' '
+          echo '== installer'
+          $f = 'ascii-protein-wallpaper-windows-x86_64.exe'; mkdir rel | Out-Null; copy $B "rel\$f"
+          "$((Get-FileHash $B).Hash.ToLower())  $f" | Out-File -Encoding ascii "rel\$f.sha256"
+          $srv = Start-Process -PassThru -WindowStyle Hidden python '-m http.server 8123 --directory rel'; Start-Sleep 3
+          $env:APW_FROM = 'http://localhost:8123'
+          foreach ($sh in 'powershell', 'pwsh') { & $sh -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -Raw install.ps1 | iex" }
+          Get-Process ascii-protein-wallpaper | Select-Object Path | Out-String
+          reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run'
+          $e = "$env:LOCALAPPDATA\Programs\ascii-protein-wallpaper\ascii-protein-wallpaper.exe"
+          & $e list | Select-Object -First 2
+          Start-Process -Wait $e stop; Start-Process -Wait $e uninstall; Start-Sleep 1
+          "left: $(@(Get-Process ascii-protein-wallpaper -ErrorAction SilentlyContinue).Count)"; reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run'
           exit 0
       - uses: actions/upload-artifact@v4
         with: { name: "${{ matrix.os }}", path: shots }

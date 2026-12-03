@@ -6,23 +6,36 @@ Real proteins, drawn in text, turning slowly on your desktop.
 
 ## Install
 
+Paste one line into a terminal. It downloads the program, starts it, and sets it to start when you log in.
+No admin password needed.
+
+**Mac or Linux**
+
     curl -fsSL https://raw.githubusercontent.com/DomFico/ascii-protein-wallpaper/main/install.sh | sh
 
-That downloads the program, starts it, and sets it to start when you log in. No admin password needed.
+**Windows** (in PowerShell)
+
+    irm https://raw.githubusercontent.com/DomFico/ascii-protein-wallpaper/main/install.ps1 | iex
 
 | System | Works? |
 | --- | --- |
-| Linux with X11 (tested on Ubuntu 24.04, GNOME) | yes |
+| Linux with X11 | yes |
+| macOS | yes, new: tell us if something is off |
+| Windows 10 and 11 | yes, new: tell us if something is off |
 | Linux with Wayland | not yet |
-| macOS | not yet |
-| Windows | not yet |
 
-To find out whether you have X11 or Wayland, run `echo $XDG_SESSION_TYPE`. On Ubuntu you can pick
+On Linux, `echo $XDG_SESSION_TYPE` says whether you have X11 or Wayland. On Ubuntu 24.04 you can pick
 "Ubuntu on Xorg" from the gear on the login screen.
 
 **Stop it:** `ascii-protein-wallpaper stop`
 
-**Remove it:** `curl -fsSL https://raw.githubusercontent.com/DomFico/ascii-protein-wallpaper/main/install.sh | sh -s -- --remove`
+**Start it again:** `ascii-protein-wallpaper`
+
+**Remove it on Mac or Linux:**
+`curl -fsSL https://raw.githubusercontent.com/DomFico/ascii-protein-wallpaper/main/install.sh | sh -s -- --remove`
+
+**Remove it on Windows:** run `ascii-protein-wallpaper stop` and `ascii-protein-wallpaper uninstall`, then delete the
+folder `%LOCALAPPDATA%\Programs\ascii-protein-wallpaper`.
 
 **Build it yourself** with [Rust](https://rustup.rs): `cargo build --release`, then `./target/release/ascii-protein-wallpaper`.
 
@@ -66,14 +79,14 @@ You can change any mode's colors under `[palette]` without changing what they me
 
 - Very large structures are drawn as a solid surface. The biggest are drawn with fewer points.
 - For structures too big for an exact `sasa`, exposure is estimated from crowding.
-- Downloads are kept in `~/.cache/ascii-protein-wallpaper`. Delete that folder any time.
+- Downloads are kept in `~/.cache/ascii-protein-wallpaper`, or `%LOCALAPPDATA%\ascii-protein-wallpaper` on Windows. Delete that folder any time.
 - Drawing stops while windows cover the protein or the screen is off.
 - GNOME's Activities overview still shows your normal wallpaper. Set that to a plain dark color to match.
 
 ## How it is built
 
 - `engine/` turns a structure file into colored characters. It knows nothing about desktops.
-- `app/` handles downloads, settings, and the X11 desktop.
+- `app/` handles downloads, settings, and the menu. `app/src/desk/` has one file for each system's desktop.
 
 Ideas were studied in [StrucTTY](https://github.com/steineggerlab/StrucTTY) and
 [mmterm](https://github.com/jgreener64/mmterm), both MIT licensed. No code was copied from either.

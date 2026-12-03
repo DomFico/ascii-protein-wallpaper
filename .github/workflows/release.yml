@@ -1,4 +1,4 @@
-# Push a tag such as v0.1.0 to build the downloads that install.sh uses.
+# Push a tag such as v0.2.0 to build the downloads that the installers use.
 name: release
 on:
   push:
@@ -10,26 +10,42 @@ jobs:
     strategy:
       matrix:
         include:
-          - { arch: x86_64, os: ubuntu-24.04 }
-          - { arch: aarch64, os: ubuntu-24.04-arm }
+          # musl builds need nothing from the system, so one file runs on every Linux.
+          - { name: linux-x86_64, target: x86_64-unknown-linux-musl, os: ubuntu-24.04 }
+          - { name: linux-aarch64, target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
+          - { name: mac-aarch64, target: aarch64-apple-darwin, os: macos-latest }
+          - { name: mac-x86_64, target: x86_64-apple-darwin, os: macos-latest }
+          - { name: windows-x86_64, target: x86_64-pc-windows-msvc, os: windows-2022 }
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+      FILE: ascii-protein-wallpaper-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y musl-tools
-      - run: rustup update stable && rustup default stable && rustup target add ${{ matrix.arch }}-unknown-linux-musl
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: rustup update stable && rustup default stable && rustup target add ${{ matrix.target }}
       - run: cargo test --release --locked
-      # musl builds need nothing from the system, so one file runs on every Linux.
-      - run: cargo build --release --locked --target ${{ matrix.arch }}-unknown-linux-musl
+      # On Windows, carry the C library inside, so nothing else has to be installed.
       - run: |
-          f=ascii-protein-wallpaper-linux-${{ matrix.arch }}.tar.gz
-          mkdir out
-          cp target/${{ matrix.arch }}-unknown-linux-musl/release/ascii-protein-wallpaper LICENSE out/
-          tar -czf $f -C out ascii-protein-wallpaper LICENSE
-          sha256sum $f > $f.sha256
+          if [ "$RUNNER_OS" = Windows ]; then export RUSTFLAGS="-C target-feature=+crt-static"; fi
+          cargo build --release --locked --target ${{ matrix.target }}
+      - run: |
+          out=target/${{ matrix.target }}/release
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp $out/ascii-protein-wallpaper.exe $FILE.exe; f=$FILE.exe
+          else
+            mkdir out && cp $out/ascii-protein-wallpaper LICENSE out/
+            f=$FILE.tar.gz; tar -czf $f -C out ascii-protein-wallpaper LICENSE
+          fi
+          if command -v sha256sum; then sha256sum $f > $f.sha256; else shasum -a 256 $f > $f.sha256; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-${{ matrix.arch }}
-          path: ascii-protein-wallpaper-linux-*
+          name: ${{ matrix.name }}
+          path: ascii-protein-wallpaper-*
   publish:
     needs: build
     runs-on: ubuntu-24.04

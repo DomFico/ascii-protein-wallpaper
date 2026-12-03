@@ -338,6 +338,10 @@ impl Desk {
     }
 
     pub fn open_over(&mut self, screen: Rect, _bg: Rgb) -> Res<()> {
+        // A window as big as the screen counts as full screen and hides the
+        // taskbar. The taskbar covers the part left out here.
+        let area = self.measure("")?.1;
+        let screen = Rect { h: (area.y + area.h).min(screen.h - 1), ..screen };
         let h = self.create("AsciiProteinWallpaper", screen, WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
         if h.is_null() {
             return Err("cannot make the arrange layer".into());
