@@ -20,8 +20,6 @@ enum Drag {
 }
 
 pub(super) struct Arrange {
-    pub(super) win: Window,
-    gc: Gcontext,
     cv: Canvas,
     bg: Rgb,
     ink: Rgb,
@@ -115,23 +113,11 @@ impl App {
         self.hover = false;
         self.menu_until = Instant::now();
         let bg = self.cfg.background();
-        let win = self.c.generate_id()?;
-        let pixel = (bg.0 as u32) << 16 | (bg.1 as u32) << 8 | bg.2 as u32;
-        let glass = self.panel_depth == 32;
-        let aux = CreateWindowAux::new()
-            .background_pixel(if glass { 0 } else { pixel })
-            .event_mask(
-                EventMask::EXPOSURE | EventMask::BUTTON_PRESS | EventMask::BUTTON_RELEASE | EventMask::POINTER_MOTION
-                    | EventMask::KEY_PRESS,
-            )
-            .cursor(self.cursors[0]);
-        self.new_window(win, self.screen, true, &aux, "Protein wallpaper arrange")?;
-        let gc = self.c.generate_id()?;
-        self.c.create_gc(gc, win, &CreateGCAux::new().graphics_exposures(0))?;
-        self.c.change_property32(PropMode::REPLACE, win, self.a._NET_WM_WINDOW_OPACITY, AtomEnum::CARDINAL, &[0])?;
+        let glass = self.desk.glass();
+        self.desk.open_over(self.screen, bg)?;
         let (view, now) = (self.cfg.view.clone(), Instant::now());
         self.arrange = Some(Arrange {
-            win, gc, bg, glass,
+            bg, glass,
             ink: self.cfg.ink(),
             cv: Canvas::new(self.screen.w as usize, self.screen.h as usize, bg),
             raw: (view.x, view.y),
@@ -143,8 +129,7 @@ impl App {
             input: now, clock: now, show: 0.0, closing: false, focused: false, redraw: true,
         });
         self.arrange_paint()?;
-        self.c.map_window(win)?;
-        Ok(())
+        self.desk.show_over()
     }
 
     pub(super) fn arrange_redraw(&mut self) {
@@ -254,33 +239,31 @@ impl App {
 
     pub(super) fn arrange_send(&self, r: Rect) -> Res<()> {
         match &self.arrange {
-            Some(a) => self.put(a.win, a.gc, self.panel_depth, &a.cv, r),
+            Some(a) => self.desk.put(Win::Over, &a.cv, r),
             None => Ok(()),
         }
     }
 
-    pub(super) fn arrange_expose(&mut self, x: u16, y: u16, w: u16, h: u16) -> Res<()> {
+    pub(super) fn arrange_expose(&mut self, r: Rect) -> Res<()> {
         // First time on screen: ask for the keyboard, for Enter and Esc.
         if let Some(a) = &mut self.arrange {
             if !a.focused {
                 a.focused = true;
-                let win = a.win;
-                self.c.set_input_focus(InputFocus::PARENT, win, x11rb::CURRENT_TIME)?;
+                self.desk.focus(Win::Over)?;
             }
         }
-        self.arrange_send(Rect { x: x as i32, y: y as i32, w: w as i32, h: h as i32 })
+        self.arrange_send(r)
     }
 
-    pub(super) fn arrange_key(&mut self, sym: u32) -> Res<()> {
-        match sym {
-            0xff0d | 0xff8d => self.end_arrange(true),
-            0xff1b => self.end_arrange(false),
+    pub(super) fn arrange_key(&mut self, key: Key) -> Res<()> {
+        match key {
+            Key::Enter => self.end_arrange(true),
+            Key::Esc => self.end_arrange(false),
             _ => Ok(()),
         }
     }
 
-    pub(super) fn arrange_press(&mut self, e: &ButtonPressEvent) -> Res<()> {
-        let (x, y) = (e.event_x as i32, e.event_y as i32);
+    pub(super) fn arrange_press(&mut self, x: i32, y: i32, button: u8, shift: bool) -> Res<()> {
         let spot = self.code_spot();
         let Some(a) = &mut self.arrange else { return Ok(()) };
         if a.closing {
@@ -288,13 +271,12 @@ impl App {
         }
         a.input = Instant::now();
         (a.pointer, a.last) = ((x, y), (x, y));
-        let win = a.win;
-        match e.detail {
+        match button {
             1 if a.done.has(x, y) => return self.end_arrange(true),
             1 if a.cancel.has(x, y) => return self.end_arrange(false),
             1 if self.cfg.desktop.field && spot.has(x, y) => a.drag = Some(Drag::Box),
             // Right-drag moves; so does Shift-drag, for touchpads.
-            b @ (1 | 3) if b == 3 || u16::from(e.state) & 1 != 0 => {
+            b @ (1 | 3) if b == 3 || shift => {
                 a.drag = Some(Drag::Move);
                 a.raw = (self.cfg.view.x, self.cfg.view.y);
             }
@@ -304,14 +286,13 @@ impl App {
             }
             4 | 5 => {
                 a.sized = true;
-                let k = if e.detail == 4 { 1.04 } else { 1.0 / 1.04 };
+                let k = if button == 4 { 1.04 } else { 1.0 / 1.04 };
                 self.cfg.view.size = (self.cfg.view.size * k).clamp(0.2, 1.6);
                 self.reframe();
             }
             _ => {}
         }
-        self.c.set_input_focus(InputFocus::PARENT, win, e.time)?;
-        Ok(())
+        self.desk.focus(Win::Over)
     }
 
     pub(super) fn arrange_release(&mut self) -> Res<()> {
@@ -326,8 +307,7 @@ impl App {
         Ok(())
     }
 
-    pub(super) fn arrange_motion(&mut self, e: &MotionNotifyEvent) -> Res<()> {
-        let (x, y) = (e.event_x as i32, e.event_y as i32);
+    pub(super) fn arrange_motion(&mut self, x: i32, y: i32) -> Res<()> {
         let area = self.area;
         // Tilt on screen now, in case it is set to automatic.
         let tilt = match self.cfg.view.pitch { Tilt::Deg(d) => d, _ => self.renderer.pitch().unwrap_or(14.0) };
@@ -404,8 +384,8 @@ impl App {
         a.drag = None;
         a.lines = (None, None);
         a.redraw = true;
-        let (win, moved, turned, sized) = (a.win, a.moved, a.turned, a.sized);
-        self.c.shape_rectangles(shape::SO::SET, shape::SK::INPUT, ClipOrdering::UNSORTED, win, 0, 0, &[])?;
+        let (moved, turned, sized) = (a.moved, a.turned, a.sized);
+        self.desk.let_clicks_through()?;
         if keep {
             // Round to what the file will hold, so saving causes no jump.
             let to = |v: f32, n: f32| (v * n).round() / n;
@@ -459,18 +439,15 @@ impl App {
         let Some(a) = &mut self.arrange else { return Ok(false) };
         let was = a.show;
         a.show = (a.show + if a.closing { -dt / 0.28 } else { dt / 0.28 }).clamp(0.0, 1.0);
-        let win = a.win;
         if a.closing && a.show == 0.0 {
-            let gc = a.gc;
             self.arrange = None;
-            self.c.free_gc(gc)?;
-            self.c.destroy_window(win)?;
+            self.desk.close_over()?;
             return Ok(false);
         }
         let fading = was != a.show;
         if fading {
-            let o = (ease(a.show) as f64 * u32::MAX as f64) as u32;
-            self.c.change_property32(PropMode::REPLACE, win, self.a._NET_WM_WINDOW_OPACITY, AtomEnum::CARDINAL, &[o])?;
+            let o = ease(a.show);
+            self.desk.over_opacity(o)?;
         }
         let Some(a) = &mut self.arrange else { return Ok(false) };
         let before = a.glow;

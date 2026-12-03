@@ -2,8 +2,8 @@ mod config;
 mod daily;
 mod fetch;
 mod font;
-#[cfg(target_os = "linux")]
-mod x11;
+mod app;
+mod desk;
 
 use config::Config;
 use protein_engine::Renderer;
@@ -49,8 +49,7 @@ fn main() {
             }
             Ok(())
         }
-        #[cfg(target_os = "linux")]
-        ["stop"] => x11::stop(),
+        ["stop"] => desk::stop(),
         ["install"] => install(),
         ["uninstall"] => match std::fs::remove_file(autostart()) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
@@ -69,13 +68,8 @@ fn main() {
     }
 }
 
-#[cfg(target_os = "linux")]
 fn run() -> Result<(), String> {
-    x11::run()
-}
-#[cfg(not(target_os = "linux"))]
-fn run() -> Result<(), String> {
-    Err("The live wallpaper only works on Linux so far.".into())
+    app::run()
 }
 
 fn autostart() -> std::path::PathBuf {
