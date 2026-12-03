@@ -1,0 +1,25 @@
+# Runs the real public install commands on fresh machines.
+name: install check
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-latest, macos-15-intel] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: |
+          curl -fsSL https://raw.githubusercontent.com/DomFico/ascii-protein-wallpaper/main/install.sh | sh
+          sleep 5; pgrep -fl .local/bin/ascii
+  windows:
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-2022, windows-2025] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - shell: powershell
+        run: |
+          irm https://raw.githubusercontent.com/DomFico/ascii-protein-wallpaper/main/install.ps1 | iex
+          Start-Sleep 5; Get-Process ascii-protein-wallpaper -ErrorAction Stop

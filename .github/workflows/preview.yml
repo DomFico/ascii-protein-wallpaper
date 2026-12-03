@@ -1,8 +1,6 @@
 # Runs the wallpaper on real Mac and Windows machines and keeps screenshots.
 name: preview
 on:
-  push:
-    branches: [ports]
   workflow_dispatch:
 permissions:
   contents: read
