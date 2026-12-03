@@ -157,6 +157,7 @@ impl Config {
         let mode = ColorMode::parse(&self.color.mode).unwrap_or(ColorMode::Secondary);
         protein_engine::View {
             cols, rows, cell, area,
+            offset: (0.0, 0.0),
             size: self.view.size,
             center: (self.view.x, self.view.y),
             style: match self.view.style.as_str() {

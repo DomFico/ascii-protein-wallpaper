@@ -31,6 +31,9 @@ pub struct View {
     pub cell: (f32, f32),
     /// Exact size of the drawing area in pixels; the cells may not fill it evenly.
     pub area: (f32, f32),
+    /// Where that area starts inside the grid, in pixels. Cells outside it
+    /// are drawn too, for example behind a dock.
+    pub offset: (f32, f32),
     /// Share of the available height (or width) to fill.
     pub size: f32,
     /// Centre of the protein, as a fraction of the area.
@@ -54,6 +57,11 @@ pub struct View {
 }
 
 impl View {
+    /// Middle of the protein, in cells.
+    fn middle(&self) -> (f32, f32) {
+        ((self.offset.0 + self.area.0 * self.center.0) / self.cell.0, (self.offset.1 + self.area.1 * self.center.1) / self.cell.1)
+    }
+
     /// Full turn of the protein at this tilt and spin, in radians.
     pub fn orientation(&self, pitch: f32, angle: f32) -> M3 {
         let pose = |spin: f32| M3::from_turn(self.roll.to_radians(), pitch, self.yaw.to_radians() + spin);
@@ -201,7 +209,7 @@ impl Renderer {
         p.pitch = f.pitch;
         p.scale = f.scale_px * SY as f32 / v.cell.1;
         p.depth = f.depth.max(1.0);
-        let (cx, cy) = (v.area.0 * v.center.0 / v.cell.0, v.area.1 * v.center.1 / v.cell.1);
+        let (cx, cy) = v.middle();
         let (hx, hy) = (f.ex * f.scale_px / v.cell.0, f.ey * f.scale_px / v.cell.1);
         let cl = |x: f32, m: usize| x.clamp(0.0, m as f32) as usize;
         self.bounds = (cl(cx - hx, v.cols), cl(cy - hy, v.rows), cl(cx + hx + 1.0, v.cols), cl(cy + hy + 1.0, v.rows));
@@ -241,7 +249,8 @@ impl Renderer {
         let rot = v.orientation(p.pitch, angle).mul(&p.base);
         // x correction: samples are not exactly square on screen.
         let sx = (v.cell.1 / SY as f32) / (v.cell.0 / SX as f32);
-        let (cx, cy) = (v.area.0 * v.center.0 / v.cell.0 * SX as f32, v.area.1 * v.center.1 / v.cell.1 * SY as f32);
+        let (cx, cy) = v.middle();
+        let (cx, cy) = (cx * SX as f32, cy * SY as f32);
         let cam = p.radius * 5.5;
         let key = v3(-0.42, 0.62, 0.66).unit_or(V3::ZERO);
         let project = |q: V3| {
@@ -552,7 +561,7 @@ mod tests {
     fn turning_and_detail_never_zoom() {
         let rod: Vec<V3> = (0..200).map(|i| v3((i % 7) as f32, i as f32 - 100.0, (i % 5) as f32)).collect();
         let view = |pitch, yaw, roll, cell: f32| View {
-            cols: 100, rows: 50, cell: (cell * 0.5, cell), area: (2560.0, 1440.0), size: 0.74, center: (0.5, 0.5),
+            cols: 100, rows: 50, cell: (cell * 0.5, cell), area: (2560.0, 1440.0), offset: (0.0, 0.0), size: 0.74, center: (0.5, 0.5),
             style: None, ligands: true, yaw, pitch, roll, axis: Axis::Vertical, mode: ColorMode::Mono, palette: vec![], surface_colors: None,
             ink: Rgb(0, 0, 0), background: Rgb(0, 0, 0), depth_fade: 0.5,
         };

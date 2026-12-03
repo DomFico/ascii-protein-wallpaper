@@ -271,10 +271,10 @@ impl Desk {
         Some((screen, if area.w > screen.w / 2 && area.h > screen.h / 2 { area } else { screen }))
     }
 
-    pub fn measure(&self, _monitor: &str) -> Res<(Rect, Rect)> {
+    pub fn measure(&self, _monitor: &str) -> Res<(Rect, Rect, Rect)> {
         let found = self.look().ok_or("no screen")?;
         self.screen.set(found);
-        Ok(found)
+        Ok((found.0, found.0, found.1))
     }
 
     fn icons() -> isize {

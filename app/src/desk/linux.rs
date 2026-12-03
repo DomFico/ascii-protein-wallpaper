@@ -128,7 +128,7 @@ impl Desk {
     }
 
     /// Find the screen size and the usable part of the chosen monitor.
-    pub fn measure(&self, want: &str) -> Res<(Rect, Rect)> {
+    pub fn measure(&self, want: &str) -> Res<(Rect, Rect, Rect)> {
         let g = self.c.get_geometry(self.root)?.reply()?;
         let screen = Rect { x: 0, y: 0, w: g.width as i32, h: g.height as i32 };
         let mut mon = screen;
@@ -150,7 +150,7 @@ impl Desk {
                 area = r;
             }
         }
-        Ok((screen, area))
+        Ok((screen, mon, area))
     }
 
     pub fn make_windows(&mut self, whole: Rect, p: Rect, bg: Rgb, field: bool) -> Res<()> {

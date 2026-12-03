@@ -127,7 +127,10 @@ struct App {
     dpi: f32,
 
     screen: Rect,
+    /// The free part of it, clear of bars and docks.
     area: Rect,
+    /// The whole monitor the protein is on. Its cells start at its corner.
+    mon: Rect,
     face: Face,
     glyphs: GlyphSet,
     small: Face,
@@ -204,7 +207,7 @@ fn start() -> Res<()> {
     let view = cfg.engine_view(1, 1, (1.0, 1.0), (1.0, 1.0));
     let mut app = App {
         cfg_seen: mtime(), cfg_error, dpi,
-        screen: Rect::default(), area: Rect::default(),
+        screen: Rect::default(), area: Rect::default(), mon: Rect::default(),
         glyphs: GlyphSet::new(b" ", b"", |_| [0.0; 6]),
         face, small,
         canvas: Canvas::new(1, 1, cfg.background()),
@@ -235,7 +238,7 @@ fn mtime() -> Option<SystemTime> {
 impl App {
     /// Find the screen size and the usable part of the chosen monitor.
     fn measure(&mut self) -> Res<()> {
-        (self.screen, self.area) = self.desk.measure(&self.cfg.desktop.monitor)?;
+        (self.screen, self.mon, self.area) = self.desk.measure(&self.cfg.desktop.monitor)?;
         Ok(())
     }
 
@@ -300,12 +303,18 @@ impl App {
         self.canvas = Canvas::new(s.w as usize, s.h as usize, bg);
         let p = self.panel_rect();
         self.desk.layout(s, p, bg, self.cfg.desktop.field)?;
-        let (cols, rows) = (self.area.w as usize / self.face.w, self.area.h as usize / self.face.h);
-        self.view = self.cfg.engine_view(cols.max(1), rows.max(1), (self.face.w as f32, self.face.h as f32), (self.area.w as f32, self.area.h as f32));
+        // Fill the whole monitor, so nothing is cut off at a see-through dock.
+        // The last cells may stick out past the screen, but not onto another monitor.
+        let (m, a) = (self.mon, self.area);
+        let count = |len: i32, cell: usize, last: bool| if last { (len as usize).div_ceil(cell) } else { len as usize / cell };
+        let cols = count(m.w, self.face.w, m.x + m.w >= s.w).max(1);
+        let rows = count(m.h, self.face.h, m.y + m.h >= s.h).max(1);
+        self.view = self.cfg.engine_view(cols, rows, (self.face.w as f32, self.face.h as f32), (a.w as f32, a.h as f32));
+        self.view.offset = ((a.x - m.x) as f32, (a.y - m.y) as f32);
         self.view.axis = self.axis;
         self.word_x.clear();
         self.held = None;
-        self.shown = vec![BLANK; cols.max(1) * rows.max(1)];
+        self.shown = vec![BLANK; cols * rows];
         self.renderer.reset();
         self.draw_info();
         self.paint_frame(false)?;
@@ -400,7 +409,9 @@ impl App {
 
     /// Show a change of position, turn or size, without redoing everything.
     fn reframe(&mut self) {
+        let offset = self.view.offset;
         self.view = self.cfg.engine_view(self.view.cols, self.view.rows, self.view.cell, self.view.area);
+        self.view.offset = offset;
         self.view.axis = self.axis;
         self.repaint = true;
     }
@@ -494,7 +505,7 @@ impl App {
             for col in 0..cols {
                 let i = row * cols + col;
                 let cell = self.renderer.frame.cells[i];
-                let (x, y) = (self.area.x as usize + col * fw, self.area.y as usize + row * fh);
+                let (x, y) = (self.mon.x as usize + col * fw, self.mon.y as usize + row * fh);
                 if cell != self.shown[i] {
                     self.shown[i] = cell;
                     self.canvas.put(&mut self.face, x, y, cell.ch as char, cell.rgb, bg);
@@ -507,11 +518,11 @@ impl App {
             }
             if let (true, Some((a, b))) = (send, span) {
                 self.send(Rect {
-                    x: self.area.x + (a * fw) as i32, y: self.area.y + (row * fh) as i32,
+                    x: self.mon.x + (a * fw) as i32, y: self.mon.y + (row * fh) as i32,
                     w: ((b - a) * fw) as i32, h: fh as i32,
                 })?;
                 self.arrange_send(Rect {
-                    x: self.area.x + (a * fw) as i32, y: self.area.y + (row * fh) as i32,
+                    x: self.mon.x + (a * fw) as i32, y: self.mon.y + (row * fh) as i32,
                     w: ((b - a) * fw) as i32, h: fh as i32,
                 })?;
             }
@@ -532,7 +543,7 @@ impl App {
         // Put back the protein that was behind the old text.
         let (cw, ch) = (self.face.w, self.face.h);
         for (i, cell) in self.shown.iter().enumerate().filter(|(_, c)| c.ch != b' ') {
-            let (x, y) = (self.area.x as usize + i % self.view.cols * cw, self.area.y as usize + i / self.view.cols * ch);
+            let (x, y) = (self.mon.x as usize + i % self.view.cols * cw, self.mon.y as usize + i / self.view.cols * ch);
             let c = old.intersect(Rect { x: x as i32, y: y as i32, w: cw as i32, h: ch as i32 });
             if c.w > 0 && c.h > 0 {
                 self.canvas.put(&mut self.face, x, y, cell.ch as char, cell.rgb, bg);
@@ -996,9 +1007,11 @@ impl App {
         let (c0, r0, c1, r1) = self.renderer.bounds;
         let (fw, fh) = (self.face.w as i32, self.face.h as i32);
         let spot = Rect {
-            x: self.area.x + c0 as i32 * fw, y: self.area.y + r0 as i32 * fh,
+            x: self.mon.x + c0 as i32 * fw, y: self.mon.y + r0 as i32 * fh,
             w: (c1.saturating_sub(c0)) as i32 * fw, h: (r1.saturating_sub(r0)) as i32 * fh,
         };
+        // No window covers the part behind bars and docks.
+        let spot = spot.intersect(self.area);
         if spot.w <= 0 || spot.h <= 0 {
             return false;
         }
@@ -1040,9 +1053,9 @@ impl App {
                 self.rebuild()?;
             }
             Ev::Area => {
-                let old = (self.screen, self.area);
+                let old = (self.screen, self.mon, self.area);
                 self.measure()?;
-                if old != (self.screen, self.area) {
+                if old != (self.screen, self.mon, self.area) {
                     self.rebuild()?;
                 }
             }
