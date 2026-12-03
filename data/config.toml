@@ -57,3 +57,4 @@ monitor = "primary"        # or an output name from xrandr, such as "DP-1"
 field = true               # the PDB code box
 field_corner = "bottom-left"  # bottom-right, bottom-left, top-right, top-left
 pause_when_covered = true  # stop drawing while windows hide the protein
+match_menu_bar = false     # Mac only: swap your desktop picture for a plain one, so the top bar blends in

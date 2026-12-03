@@ -51,6 +51,8 @@ The small code in the bottom-left corner is the protein on screen.
 - **Random protein:** type `random`, or click `random` under `more`. It picks from the protein-of-the-day list and turns daily mode off.
 - **Menu:** point at the code. Click a word to change info, motion or color. Scroll over `speed`, `detail` or `zoom` to change it, or click its left half for less and its right half for more. `reset` asks once more before it undoes these. The menu stays a moment after you move away, then fades.
 
+- **Mac top bar:** macOS colors the top bar from your own desktop picture. To make it blend in, run `ascii-protein-wallpaper set desktop.match_menu_bar true`. This swaps your desktop picture for a plain dark one. `stop` puts yours back. After a crash, run `stop` to put it back. It only changes the main screen and the Space you are in, and moving or changing pictures may not come back exactly as they were. It needs "Reduce transparency" to be off in System Settings, under Accessibility.
+
 Everything else is in one settings file. Every line is explained there, and saved changes show up right away.
 
     ascii-protein-wallpaper config                  # where the file is

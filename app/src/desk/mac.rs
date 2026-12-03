@@ -201,9 +201,128 @@ pub fn stop() -> Result<(), String> {
     match std::fs::read_to_string(&p).ok().and_then(|s| s.trim().parse::<i32>().ok()).filter(|_| held) {
         Some(pid) => {
             unsafe { libc::kill(pid, libc::SIGTERM) };
+            // The menu bar only takes a new colour once our window is gone.
+            for _ in 0..40 {
+                if std::fs::File::open(&p).is_ok_and(|f| lock(&f)) {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            picture::give_back();
             Ok(())
         }
-        None => Err(NOT_RUNNING.into()),
+        None => {
+            // Left behind by a copy that crashed.
+            picture::give_back();
+            Err(NOT_RUNNING.into())
+        }
+    }
+}
+
+/// The Mac's own desktop picture. The menu bar takes its colour from it.
+mod picture {
+    use super::*;
+    use crate::config::{write_atomic, Config};
+    use std::path::{Path, PathBuf};
+
+    const OURS: &str = "menu-bar-";
+
+    fn dir() -> PathBuf {
+        Config::path().parent().map(Path::to_path_buf).unwrap_or_default()
+    }
+    /// Remembers the user's picture: its address, how it is scaled, and the colour around it.
+    fn saved() -> PathBuf {
+        dir().join("desktop-picture.txt")
+    }
+    fn is_ours(url: &NSURL) -> bool {
+        url.path().is_some_and(|p| {
+            let p = PathBuf::from(p.to_string());
+            p.parent().and_then(Path::file_name) == dir().file_name()
+                && p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(OURS))
+        })
+    }
+    fn screen() -> Option<Retained<NSScreen>> {
+        NSScreen::screens(MainThreadMarker::new()?).firstObject()
+    }
+    /// Let the change reach the system.
+    pub fn settle() {
+        let end = NSDate::dateWithTimeIntervalSinceNow(1.5);
+        NSRunLoop::currentRunLoop().runUntilDate(&end);
+    }
+
+    pub fn needs_take(bg: Rgb) -> bool {
+        let now = screen().and_then(|s| NSWorkspace::sharedWorkspace().desktopImageURLForScreen(&s));
+        now.is_none_or(|u| !is_ours(&u) || u.lastPathComponent().is_none_or(|n| n.to_string() != name(bg)))
+    }
+    pub fn needs_give_back() -> bool {
+        saved().exists()
+    }
+    fn name(bg: Rgb) -> String {
+        format!("{OURS}{:02x}{:02x}{:02x}.png", bg.0, bg.1, bg.2)
+    }
+
+    /// Put a plain picture in place, but only once the user's own is remembered.
+    pub fn take(bg: Rgb) -> Option<()> {
+        let (screen, ws) = (screen()?, NSWorkspace::sharedWorkspace());
+        let now = ws.desktopImageURLForScreen(&screen)?;
+        if !is_ours(&now) {
+            let opts = ws.desktopImageOptionsForScreen(&screen);
+            let get = |k: &NSString| opts.as_ref().and_then(|o| o.objectForKey(k));
+            let num = |k: &NSString| get(k).and_then(|v| v.downcast::<NSNumber>().ok());
+            let scale = num(unsafe { NSWorkspaceDesktopImageScalingKey }).map_or("-".into(), |n| n.integerValue().to_string());
+            let clip = num(unsafe { NSWorkspaceDesktopImageAllowClippingKey }).map_or("-".into(), |n| (n.boolValue() as u8).to_string());
+            let fill = get(unsafe { NSWorkspaceDesktopImageFillColorKey })
+                .and_then(|v| v.downcast::<NSColor>().ok())
+                .and_then(|c| c.colorUsingColorSpace(&NSColorSpace::sRGBColorSpace()))
+                .map_or("-".into(), |c| format!("{} {} {}", c.redComponent(), c.greenComponent(), c.blueComponent()));
+            let text = format!("{}\n{scale}\n{clip}\n{fill}\n", now.absoluteString()?);
+            write_atomic(&saved(), text.as_bytes()).ok()?;
+        }
+        let mut png = vec![];
+        {
+            let mut e = png::Encoder::new(&mut png, 64, 64);
+            e.set_color(png::ColorType::Rgb);
+            let mut w = e.write_header().ok()?;
+            w.write_image_data(&[bg.0, bg.1, bg.2].repeat(64 * 64)).ok()?;
+        }
+        let file = dir().join(name(bg));
+        write_atomic(&file, &png).ok()?;
+        let url = NSURL::fileURLWithPath(&NSString::from_str(&file.to_string_lossy()));
+        unsafe { ws.setDesktopImageURL_forScreen_options_error(&url, &screen, &NSDictionary::new()) }.ok()?;
+        settle();
+        Some(())
+    }
+
+    /// Put the user's own picture back, unless they have since picked another.
+    pub fn give_back() -> Option<()> {
+        let text = std::fs::read_to_string(saved()).ok()?;
+        let (screen, ws) = (screen()?, NSWorkspace::sharedWorkspace());
+        if !is_ours(&*ws.desktopImageURLForScreen(&screen)?) {
+            return None;
+        }
+        let mut lines = text.lines();
+        let url = NSURL::URLWithString(&NSString::from_str(lines.next()?))?;
+        let (scale, clip, fill) = (lines.next()?, lines.next()?, lines.next()?);
+        let mut keys: Vec<&NSString> = vec![];
+        let mut vals: Vec<Retained<objc2::runtime::AnyObject>> = vec![];
+        if let Ok(n) = scale.parse::<isize>() {
+            keys.push(unsafe { NSWorkspaceDesktopImageScalingKey });
+            vals.push(NSNumber::new_isize(n).into());
+        }
+        if clip != "-" {
+            keys.push(unsafe { NSWorkspaceDesktopImageAllowClippingKey });
+            vals.push(NSNumber::new_bool(clip == "1").into());
+        }
+        let c: Vec<f64> = fill.split(' ').filter_map(|v| v.parse().ok()).collect();
+        if let [r, g, b] = c[..] {
+            keys.push(unsafe { NSWorkspaceDesktopImageFillColorKey });
+            vals.push(NSColor::colorWithSRGBRed_green_blue_alpha(r, g, b, 1.0).into());
+        }
+        let opts = NSDictionary::from_retained_objects(&keys, &vals);
+        unsafe { ws.setDesktopImageURL_forScreen_options_error(&url, &screen, &opts) }.ok()?;
+        settle();
+        let _ = std::fs::remove_file(saved());
+        Some(())
     }
 }
 
@@ -271,14 +390,30 @@ impl Desk {
         Some((screen, if area.w > screen.w / 2 && area.h > screen.h / 2 { area } else { screen }))
     }
 
-    pub fn measure(&self, _monitor: &str) -> Res<(Rect, Rect)> {
+    pub fn measure(&self, _monitor: &str) -> Res<(Rect, Rect, Rect)> {
         let found = self.look().ok_or("no screen")?;
         self.screen.set(found);
-        Ok(found)
+        // Reach behind the Dock, but not the menu bar: its text must stay readable.
+        let (screen, area) = found;
+        Ok((screen, Rect { y: area.y, h: screen.h - area.y, ..screen }, area))
     }
 
     fn icons() -> isize {
         CGWindowLevelForKey(CGWindowLevelKey::DesktopIconWindowLevelKey) as isize
+    }
+
+    /// Make the menu bar blend in, or put things back. Our window has to be
+    /// away for a moment, or the bar keeps its old colour; `layout` shows it again.
+    pub fn match_bar(&self, on: bool, bg: Rgb) {
+        if !(if on { picture::needs_take(bg) } else { picture::needs_give_back() }) {
+            return;
+        }
+        autoreleasepool(|_| {
+            if let Some(w) = &self.wall {
+                w.win.orderOut(None);
+            }
+            if on { picture::take(bg) } else { picture::give_back() };
+        });
     }
 
     pub fn make_windows(&mut self, screen: Rect, panel: Rect, bg: Rgb, field: bool) -> Res<()> {

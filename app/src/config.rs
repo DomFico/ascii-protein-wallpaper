@@ -47,7 +47,7 @@ section!(Color { mode: String = "auto".into(), background: String = "#14161a".in
     foreground: String = "#d8d4c8".into(), depth_fade: f32 = 0.6 });
 section!(Info { show: bool = true, corner: String = "bottom-right".into(), name: bool = true, accession: bool = true,
     organism: bool = true, description: bool = true });
-section!(Desktop { monitor: String = "primary".into(), field: bool = true, field_corner: String = "bottom-left".into(), pause_when_covered: bool = true });
+section!(Desktop { monitor: String = "primary".into(), field: bool = true, field_corner: String = "bottom-left".into(), pause_when_covered: bool = true, match_menu_bar: bool = false });
 
 impl Default for Config {
     fn default() -> Self {
@@ -157,6 +157,7 @@ impl Config {
         let mode = ColorMode::parse(&self.color.mode).unwrap_or(ColorMode::Secondary);
         protein_engine::View {
             cols, rows, cell, area,
+            offset: (0.0, 0.0),
             size: self.view.size,
             center: (self.view.x, self.view.y),
             style: match self.view.style.as_str() {

@@ -180,7 +180,7 @@ impl Desk {
     }
 
     /// The main screen, and the part of it the taskbar leaves free.
-    pub fn measure(&self, _monitor: &str) -> Res<(Rect, Rect)> {
+    pub fn measure(&self, _monitor: &str) -> Res<(Rect, Rect, Rect)> {
         unsafe {
             let screen = Rect { x: 0, y: 0, w: GetSystemMetrics(SM_CXSCREEN), h: GetSystemMetrics(SM_CYSCREEN) };
             let mut r: RECT = std::mem::zeroed();
@@ -191,7 +191,7 @@ impl Desk {
                     area = a;
                 }
             }
-            Ok((screen, area))
+            Ok((screen, screen, area))
         }
     }
 
@@ -203,6 +203,9 @@ impl Desk {
             )
         }
     }
+
+    /// Only macOS colors its bar from the desktop picture.
+    pub fn match_bar(&self, _on: bool, _bg: Rgb) {}
 
     pub fn make_windows(&mut self, screen: Rect, panel: Rect, _bg: Rgb, field: bool) -> Res<()> {
         self.screen = screen;

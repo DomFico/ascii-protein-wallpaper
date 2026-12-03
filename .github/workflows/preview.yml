@@ -32,6 +32,7 @@ jobs:
           cliclick t:arrange; sleep 0.3; cliclick kp:return; sleep 1.5; screencapture -x shots/5-arrange.png
           cliclick dd:500,400 dm:560,440 du:600,460; sleep 0.5; cliclick kp:return; sleep 2; screencapture -x shots/6-after.png
           grep -E '^(yaw|pitch|roll)' ~/.config/ascii-protein-wallpaper/config.toml | tee -a shots/log.txt
+          $B set view.size 2.0; sleep 2; screencapture -x shots/7-zoom.png
           $B >> shots/log.txt 2>&1
           $B stop; sleep 1; kill -0 $P 2>/dev/null && echo "still running" >> shots/log.txt
           cat shots/log.txt
@@ -94,6 +95,7 @@ jobs:
           at 400 300; down; at 480 340; up
           [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2; shot '5-after'
           Select-String -Path "$env:APPDATA\ascii-protein-wallpaper\config.toml" -Pattern '^(yaw|pitch|roll)' | ForEach-Object Line | Tee-Object -Append shots/log.txt
+          go set view.size 2.0; Start-Sleep 3; shot '5b-zoom'
           go stop; Start-Sleep 1; "exited after stop: $($p.HasExited)" | Tee-Object -Append shots/log.txt
           shot '6-stopped'; Get-Content shots/err.txt
           (Get-ChildItem C:\Windows\Fonts -Include *consol*,*casc*,cour*,lucon* -Recurse).Name -join ' '

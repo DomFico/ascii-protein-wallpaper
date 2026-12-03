@@ -15,6 +15,50 @@ check() { if command -v sha256sum >/dev/null; then sha256sum -c "$1"; else shasu
 # Start it in the background, free of this terminal.
 start() { if command -v setsid >/dev/null; then exec setsid "$1"; else exec nohup "$1"; fi; }
 
+MARK="# added by $NAME"
+
+# The file this person's terminal reads when it opens.
+profile() {
+    case "${SHELL:-}" in
+        */zsh) echo "${ZDOTDIR:-$HOME}/.zshrc" ;;
+        */bash) if [ "$(uname -s)" = Darwin ]; then echo "$HOME/.bash_profile"; else echo "$HOME/.bashrc"; fi ;;
+    esac
+}
+
+# Make the short name work in the terminal, and say how to stop the wallpaper.
+name_it() {
+    case ":$PATH:" in *":$DIR:"*) echo "Stop it any time with: $NAME stop"; return ;; esac
+    # A link in a folder the terminal already knows works right away.
+    for D in /opt/homebrew/bin /usr/local/bin; do
+        case ":$PATH:" in *":$D:"*) ;; *) continue ;; esac
+        if [ -w "$D" ] && { [ ! -e "$D/$NAME" ] || [ "$(readlink "$D/$NAME")" = "$BIN" ]; } && ln -sf "$BIN" "$D/$NAME" 2>/dev/null; then
+            echo "Stop it any time with: $NAME stop"
+            return
+        fi
+    done
+    P="$(profile)"
+    if [ -n "$P" ] && { grep -qsF "$MARK" "$P" || printf '\nexport PATH="%s:$PATH" %s\n' "$DIR" "$MARK" >>"$P"; } 2>/dev/null; then
+        echo "Stop it any time with: $NAME stop"
+        echo "That works in new terminal windows (a line was added to $P)."
+        echo "In this window, use: $BIN stop"
+    else
+        echo "Stop it any time with: $BIN stop"
+    fi
+}
+
+unname_it() {
+    for D in /opt/homebrew/bin /usr/local/bin; do
+        if [ "$(readlink "$D/$NAME" 2>/dev/null)" = "$BIN" ]; then rm -f "$D/$NAME" 2>/dev/null || true; fi
+    done
+    P="$(profile)"
+    if [ -n "$P" ] && grep -qsF "$MARK" "$P"; then
+        # Written back in place, so links and permissions stay as they were.
+        grep -vF "$MARK" "$P" >"$P.apw" || true
+        cat "$P.apw" >"$P"
+        rm -f "$P.apw"
+    fi
+}
+
 main() {
     BIN="$DIR/$NAME"
     if [ "${1:-}" = "--remove" ]; then
@@ -22,6 +66,7 @@ main() {
         "$BIN" stop 2>/dev/null || true
         "$BIN" uninstall || true
         rm -f "$BIN"
+        unname_it
         echo "Removed. Settings and saved proteins are still in:"
         echo "  ${XDG_CONFIG_HOME:-$HOME/.config}/$NAME"
         echo "  ${XDG_CACHE_HOME:-$HOME/.cache}/$NAME"
@@ -71,10 +116,7 @@ On Ubuntu: log out, click the gear on the login screen, and pick \"Ubuntu on Xor
     else
         echo "Installed. It will start when you log in."
     fi
-    case ":$PATH:" in
-        *":$DIR:"*) echo "Stop it any time with: $NAME stop" ;;
-        *) echo "Stop it any time with: $BIN stop" ;;
-    esac
+    name_it
 }
 
 # Runs only once the whole file has arrived.

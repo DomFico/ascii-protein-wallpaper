@@ -188,7 +188,7 @@ impl App {
         for (i, cell) in self.shown.iter().enumerate() {
             if cell.ch != b' ' {
                 let (cx, cy) = (i % self.view.cols * self.face.w, i / self.view.cols * self.face.h);
-                let (cx, cy) = (self.area.x + cx as i32, self.area.y + cy as i32);
+                let (cx, cy) = (self.mon.x + cx as i32, self.mon.y + cy as i32);
                 a.glyph(&mut self.face, cx, cy, cell.ch as char, cell.rgb, self.screen);
             }
         }
@@ -230,7 +230,7 @@ impl App {
         }
         for (i, cell) in self.shown.iter().enumerate().filter(|(_, c)| c.ch != b' ') {
             let (cx, cy) = (i % self.view.cols * self.face.w, i / self.view.cols * self.face.h);
-            a.glyph(&mut self.face, self.area.x + cx as i32, self.area.y + cy as i32, cell.ch as char, cell.rgb, r);
+            a.glyph(&mut self.face, self.mon.x + cx as i32, self.mon.y + cy as i32, cell.ch as char, cell.rgb, r);
         }
         a.blend(r);
         self.arrange = Some(a);
