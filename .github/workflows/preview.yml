@@ -1,114 +1,59 @@
-# Runs the wallpaper on real Mac and Windows machines and keeps screenshots.
 name: preview
 on:
-  workflow_dispatch:
+  push:
+    branches: [macbar]
 permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-15, macos-26] }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable
-      - run: cargo test --release --locked
       - run: cargo build --release --locked
       - name: run
         run: |
           set +e
-          B=./target/release/ascii-protein-wallpaper; mkdir shots
-          $B show 1EMA; $B set motion.speed 20; $B set color.mode sequence
-          $B > shots/log.txt 2>&1 & P=$!
-          sleep 12; screencapture -x shots/1-start.png
-          ps -o %cpu,rss -p $P | tee shots/use.txt
-          brew install cliclick >/dev/null 2>&1
-          SZ=$(osascript -e 'tell application "Finder" to get bounds of window of desktop'); echo "$SZ"
-          system_profiler SPDisplaysDataType | grep -i resol
-          H=$(echo $SZ | awk -F, '{print $4+0}')
-          # The code sits bottom left, clear of the Dock.
-          for Y in $(seq $((H-40)) -6 $((H-140))); do cliclick m:30,$Y; sleep 0.12; done; sleep 0.5; screencapture -x shots/2-hover.png
-          $B set desktop.field_corner top-left; sleep 2
-          for Y in 30 36 42 48 54 60 66 72; do cliclick m:40,$Y; sleep 0.3; done; screencapture -x shots/3-hover-top.png
-          cliclick m:40,52; sleep 0.4; cliclick c:40,52; sleep 0.6; screencapture -x shots/4-click.png
-          cliclick t:arrange; sleep 0.3; cliclick kp:return; sleep 1.5; screencapture -x shots/5-arrange.png
-          cliclick dd:500,400 dm:560,440 du:600,460; sleep 0.5; cliclick kp:return; sleep 2; screencapture -x shots/6-after.png
-          grep -E '^(yaw|pitch|roll)' ~/.config/ascii-protein-wallpaper/config.toml | tee -a shots/log.txt
-          $B >> shots/log.txt 2>&1
-          $B stop; sleep 1; kill -0 $P 2>/dev/null && echo "still running" >> shots/log.txt
-          cat shots/log.txt
-          echo "== installer"; mkdir rel; cp target/release/ascii-protein-wallpaper LICENSE rel/
-          F=ascii-protein-wallpaper-mac-aarch64.tar.gz; tar -czf $F -C rel ascii-protein-wallpaper LICENSE; shasum -a 256 $F > $F.sha256
-          APW_FROM=file://$PWD sh install.sh; pgrep -fl .local/bin/ascii; plutil -lint ~/Library/LaunchAgents/ascii-protein-wallpaper.plist
-          APW_FROM=file://$PWD sh install.sh; pgrep -fl .local/bin/ascii
-          sh install.sh --remove; sleep 1; pgrep -fl .local/bin/ascii; ls ~/.local/bin ~/Library/LaunchAgents
-          exit 0
-      - uses: actions/upload-artifact@v4
-        with: { name: mac, path: shots }
-  windows:
-    strategy:
-      fail-fast: false
-      matrix: { os: [windows-2022, windows-2025] }
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - run: rustup update stable; rustup default stable
-      - run: cargo test --release --locked
-      - run: cargo build --release --locked
-      - name: run
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          mkdir shots | Out-Null
-          $B = ".\target\release\ascii-protein-wallpaper.exe"
-          function go { Start-Process -Wait -NoNewWindow $B -ArgumentList $args }
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          Add-Type @'
-          using System; using System.Runtime.InteropServices;
-          public class M {
-            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
-            [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, int d, UIntPtr e);
-            [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+          mkdir shots; sw_vers
+          defaults read com.apple.universalaccess reduceTransparency; defaults read -g AppleInterfaceStyle
+          cat > q.swift <<'X'
+          import AppKit
+          let s = NSScreen.screens[0], w = NSWorkspace.shared
+          if CommandLine.arguments.count > 1 {
+            do { try w.setDesktopImageURL(URL(fileURLWithPath: CommandLine.arguments[1]), for: s, options: [:]) } catch { print(error) }
+            RunLoop.main.run(until: Date().addingTimeInterval(1))
           }
-          '@
-          [M]::SetProcessDPIAware() | Out-Null
-          $size = [System.Windows.Forms.Screen]::PrimaryScreen
-          "$($size.Bounds) $($size.WorkingArea)" | Tee-Object shots/log.txt
-          function shot($n) {
-            $b = New-Object System.Drawing.Bitmap $size.Bounds.Width, $size.Bounds.Height
-            [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
-            $b.Save("$pwd\shots\$n.png")
-          }
-          function at($x, $y) { [M]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 250; [M]::mouse_event(1, 1, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 600 }
-          function down { [M]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 100 }
-          function up { [M]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300 }
-          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
-          Get-Process explorer -ErrorAction SilentlyContinue | Out-String | Tee-Object -Append shots/log.txt
-          shot '0-before'
-          go show 1EMA; go set motion.speed 20; go set color.mode sequence
-          $p = Start-Process -PassThru $B -RedirectStandardError shots/err.txt
-          Start-Sleep 10; shot '1-start'
-          $c = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 5; "cpu: $([math]::Round(($p.TotalProcessorTime.TotalSeconds-$c)/5*100,1))% exited: $($p.HasExited)" | Tee-Object -Append shots/log.txt
-          $a = $size.WorkingArea; $y = $a.Bottom - 20 - 10
-          at 30 $y; shot '2-hover'
-          down; up; shot '3-click'
-          [System.Windows.Forms.SendKeys]::SendWait('arrange{ENTER}'); Start-Sleep 2; shot '4-arrange'
-          at 400 300; down; at 480 340; up
-          [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2; shot '5-after'
-          Select-String -Path "$env:APPDATA\ascii-protein-wallpaper\config.toml" -Pattern '^(yaw|pitch|roll)' | ForEach-Object Line | Tee-Object -Append shots/log.txt
-          go stop; Start-Sleep 1; "exited after stop: $($p.HasExited)" | Tee-Object -Append shots/log.txt
-          shot '6-stopped'; Get-Content shots/err.txt
-          (Get-ChildItem C:\Windows\Fonts -Include *consol*,*casc*,cour*,lucon* -Recurse).Name -join ' '
-          echo '== installer'
-          $f = 'ascii-protein-wallpaper-windows-x86_64.exe'; mkdir rel | Out-Null; copy $B "rel\$f"
-          "$((Get-FileHash $B).Hash.ToLower())  $f" | Out-File -Encoding ascii "rel\$f.sha256"
-          $srv = Start-Process -PassThru -WindowStyle Hidden python '-m http.server 8123 --directory rel'; Start-Sleep 3
-          $env:APW_FROM = 'http://localhost:8123'
-          foreach ($sh in 'powershell', 'pwsh') { & $sh -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -Raw install.ps1 | iex" }
-          Get-Process ascii-protein-wallpaper | Select-Object Path | Out-String
-          reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run'
-          $e = "$env:LOCALAPPDATA\Programs\ascii-protein-wallpaper\ascii-protein-wallpaper.exe"
-          & $e list | Select-Object -First 2
-          Start-Process -Wait $e stop; Start-Process -Wait $e uninstall; Start-Sleep 1
-          "left: $(@(Get-Process ascii-protein-wallpaper -ErrorAction SilentlyContinue).Count)"; reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run'
+          print("picture:", w.desktopImageURL(for: s) as Any, "options:", w.desktopImageOptions(for: s) as Any)
+          print("reduce transparency:", w.accessibilityDisplayShouldReduceTransparency, "frame", s.frame, "visible", s.visibleFrame)
+          X
+          cat > strip.swift <<'X'
+          import AppKit
+          let a = NSApplication.shared; a.setActivationPolicy(.accessory)
+          let s = NSScreen.screens[0], h = s.frame.maxY - s.visibleFrame.maxY
+          let w = NSWindow(contentRect: NSRect(x: 0, y: s.frame.maxY - h, width: s.frame.width, height: h), styleMask: .borderless, backing: .buffered, defer: false)
+          w.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) - 1)
+          w.backgroundColor = NSColor(srgbRed: 20/255, green: 22/255, blue: 26/255, alpha: 1); w.ignoresMouseEvents = true
+          w.orderFrontRegardless(); a.run()
+          X
+          swiftc q.swift -o q; swiftc strip.swift -o strip
+          python3 - <<'X'
+          import struct, zlib
+          for n, c in (('dark', (20, 22, 26)), ('light', (235, 225, 190))):
+              raw = b''.join(b'\0' + bytes(c) * 64 for _ in range(64))
+              ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+              open(n + '.png', 'wb').write(b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', 64, 64, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b''))
+          X
+          ./q; B=./target/release/ascii-protein-wallpaper; $B show 1EMA
+          screencapture -x shots/0-plain.png
+          ./q $PWD/light.png; sleep 2; screencapture -x shots/1-light.png
+          $B > log.txt 2>&1 & sleep 6; screencapture -x shots/2-light-wall.png
+          ./strip & sleep 3; screencapture -x shots/3-light-wall-strip.png; pkill strip
+          ./q $PWD/dark.png; sleep 3; screencapture -x shots/4-dark-wall.png
+          $B stop; sleep 1; screencapture -x shots/5-dark.png
+          ls -d $HOME/.local/bin /opt/homebrew/bin /usr/local/bin; echo $PATH; cat log.txt
           exit 0
       - uses: actions/upload-artifact@v4
         with: { name: "${{ matrix.os }}", path: shots }
