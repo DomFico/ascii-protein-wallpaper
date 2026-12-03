@@ -53,23 +53,14 @@ jobs:
           for d in com.apple.universalaccess com.apple.Accessibility; do defaults read $d; done
           killall cfprefsd SystemUIServer Dock ControlCenter Finder; sleep 6
           ./q; B=./target/release/ascii-protein-wallpaper; $B show 1EMA
-          ./q $PWD/light.png; sleep 2; screencapture -x shots/1-light.png
-          $B set view.size 2.0; $B > log.txt 2>&1 & sleep 8; screencapture -x shots/2-light-wall.png
-          ./strip & sleep 3; screencapture -x shots/3-light-strip.png; pkill strip
-          ./q $PWD/dark.png; sleep 3; screencapture -x shots/4-dark-wall.png
-          osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'; sleep 3
-          screencapture -x shots/5-darkmode-dark.png
-          ./q $PWD/light.png; sleep 3; screencapture -x shots/6-darkmode-light.png
-          ./strip & sleep 3; screencapture -x shots/7-darkmode-light-strip.png; pkill strip
-          $B stop
-          mkdir rel; cp target/release/ascii-protein-wallpaper LICENSE rel/
-          F=ascii-protein-wallpaper-mac-aarch64.tar.gz; tar -czf $F -C rel ascii-protein-wallpaper LICENSE; shasum -a 256 $F > $F.sha256
-          echo "== install, usual PATH"; export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
-          APW_FROM=file://$PWD sh install.sh; zsh -c 'which ascii-protein-wallpaper; ascii-protein-wallpaper stop; echo stop $?'
-          sh install.sh --remove; ls /opt/homebrew/bin /usr/local/bin | grep ascii
-          echo "== install, bare PATH"; export PATH=/usr/bin:/bin:/usr/sbin:/sbin
-          SHELL=/bin/zsh APW_FROM=file://$PWD sh install.sh; zsh -ic 'which ascii-protein-wallpaper; ascii-protein-wallpaper stop; echo stop $?'
-          SHELL=/bin/zsh sh install.sh --remove; grep ascii ~/.zshrc
+          ./q $PWD/light.png; sleep 2; $B set view.size 2.0; $B > log.txt 2>&1 & sleep 10
+          screencapture -x shots/1-light-wall.png
+          ./q $PWD/dark.png; sleep 15; screencapture -x shots/2-dark-set-while-wall.png
+          $B stop; sleep 4; screencapture -x shots/3-dark-nowall.png
+          $B >> log.txt 2>&1 & sleep 8; screencapture -x shots/4-dark-then-wall.png
+          osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'; sleep 4
+          defaults read -g AppleInterfaceStyle; screencapture -x shots/5-dark-appearance.png
+          $B stop; ./q $PWD/light.png; sleep 4; screencapture -x shots/6-light-nowall.png
           ls -d $HOME/.local/bin /opt/homebrew/bin /usr/local/bin; echo $PATH; cat log.txt
           exit 0
       - uses: actions/upload-artifact@v4

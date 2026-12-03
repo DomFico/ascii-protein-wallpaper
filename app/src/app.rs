@@ -129,7 +129,7 @@ struct App {
     screen: Rect,
     /// The free part of it, clear of bars and docks.
     area: Rect,
-    /// The whole monitor the protein is on. Its cells start at its corner.
+    /// The part of the monitor the protein may be drawn on. Its cells start at its corner.
     mon: Rect,
     face: Face,
     glyphs: GlyphSet,

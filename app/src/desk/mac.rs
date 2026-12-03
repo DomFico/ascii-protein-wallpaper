@@ -274,7 +274,9 @@ impl Desk {
     pub fn measure(&self, _monitor: &str) -> Res<(Rect, Rect, Rect)> {
         let found = self.look().ok_or("no screen")?;
         self.screen.set(found);
-        Ok((found.0, found.0, found.1))
+        // Reach behind the Dock, but not the menu bar: its text must stay readable.
+        let (screen, area) = found;
+        Ok((screen, Rect { y: area.y, h: screen.h - area.y, ..screen }, area))
     }
 
     fn icons() -> isize {
