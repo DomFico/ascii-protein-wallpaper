@@ -1,0 +1,59 @@
+# Protein wallpaper settings. Saved changes show up within a second.
+
+# What to show: a PDB code such as "1EMA", or an AlphaFold code such as "AF-P69905".
+pdb = "1EMA"
+# Pick a new protein every day instead.
+daily = true
+
+[view]
+size = 0.74          # share of the screen height to fill
+x = 0.5              # centre, 0 = left, 1 = right
+y = 0.5              # centre, 0 = top, 1 = bottom
+style = "auto"       # auto, cartoon, trace, surface, spheres, sticks
+ligands = true       # show bound molecules such as heme
+yaw = 0.0            # starting turn, degrees
+pitch = "auto"       # tilt towards you, degrees, or "auto"
+roll = 0.0           # lean, degrees
+
+[motion]
+mode = "spin"        # spin, sway, still
+axis = "vertical"    # vertical, horizontal (tumbles), protein (its own long axis)
+speed = 5.0          # degrees per second
+fps = 10
+
+[text]
+font = "auto"        # any monospace font name
+size = 11.0          # pixels; smaller = more characters
+letter_spacing = 1.0
+line_spacing = 0.9
+characters = "clean" # clean, full, or your own list such as " .:-=+*#%@"
+
+[color]
+mode = "auto"        # auto, mono, secondary, sasa, hydrophobicity, chain, sequence, plddt
+background = "#14161a"
+foreground = "#d8d4c8"
+depth_fade = 0.6    # how much the far side fades, 0 to 1
+
+# Colours for each mode. Remove the # at the start of a line to change one.
+[palette]
+# mono = ["#d8d4c8"]
+# secondary = ["#e08a76", "#6fb3b8", "#8f8da0", "#c9ad6a"]  # helix, strand, coil, DNA/RNA
+# sasa = ["#6272a8", "#8f9dbd", "#d9cfae", "#e6a15c"]       # buried to exposed
+# hydrophobicity = ["#5b9bb5", "#b9b7b2", "#d98f5c"]        # likes water to avoids water
+# chain = ["#7fa8c9", "#d99a7c", "#8fb996", "#c490b0"]      # one per chain, then repeats
+# sequence = ["#5f7fbf", "#63b0a8", "#b9bf7a", "#dd9a66", "#c9607a"]  # start to end
+# plddt = ["#4f7fd9", "#74bfd9", "#d9c46a", "#d98a55"]      # very high, confident, low, very low
+
+[info]
+show = true
+corner = "bottom-right"  # bottom-right, bottom-left, top-right, top-left
+name = true
+accession = true
+organism = true
+description = true
+
+[desktop]
+monitor = "primary"        # or an output name from xrandr, such as "DP-1"
+field = true               # the PDB code box
+field_corner = "bottom-left"  # bottom-right, bottom-left, top-right, top-left
+pause_when_covered = true  # stop drawing while windows hide the protein

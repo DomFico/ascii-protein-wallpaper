@@ -1,0 +1,130 @@
+# PDB code, name, one-line note (separated by tabs)
+1EMA	Green fluorescent protein	A barrel of strands that makes a jellyfish glow.
+1UBQ	Ubiquitin	A tiny tag that marks other proteins for recycling.
+1A3N	Hemoglobin	Carries oxygen in red blood cells.
+1MBN	Myoglobin	Stores oxygen in muscle; the first protein structure ever solved.
+1AON	GroEL-GroES chaperonin	A barrel with a lid where proteins can fold safely.
+1BL8	KcsA potassium channel	Lets potassium through and keeps sodium out.
+2OMF	OmpF porin	Three barrels that let small molecules through a bacterial membrane.
+1C3W	Bacteriorhodopsin	Uses light to pump protons across a membrane.
+1F88	Rhodopsin	The light sensor in the rods of the eye.
+1IGT	Antibody	A whole immune system antibody, Y shape and all.
+1BNA	B-DNA	The first crystal structure of a full turn of B-DNA.
+1AOI	Nucleosome	DNA wrapped around its protein spool.
+1TUB	Tubulin	The building block of the cell's scaffolding tubes.
+1ATN	Actin with DNase I	Actin builds the threads that let cells move.
+7AHL	Alpha-hemolysin	Seven copies join into a pore that punches holes in cells.
+1FNT	Proteasome with activator	A barrel-shaped shredder for used proteins.
+1PMA	Archaeal proteasome	Four stacked rings that cut up unwanted proteins.
+1BMF	F1-ATPase	The rotary motor that makes the cell's energy currency.
+1C17	ATP synthase rotor ring	A ring of helices that spins as protons pass.
+1CAG	Collagen triple helix	Three strands twisted into a rope.
+1HHO	Oxygenated hemoglobin	Hemoglobin holding oxygen.
+4HHB	Deoxyhemoglobin	Hemoglobin after letting its oxygen go.
+1LYZ	Lysozyme	Breaks bacterial cell walls; the first enzyme structure solved.
+1TIM	Triosephosphate isomerase	The original eight-fold barrel, and a near-perfect enzyme.
+4INS	Insulin	The hormone that tells cells to take up sugar.
+1G7K	DsRed	A red fluorescent protein from coral.
+3PQR	Active rhodopsin	The eye's light sensor, switched on.
+2RH1	Beta-2 adrenergic receptor	Senses adrenaline.
+1J4N	Aquaporin-1	A channel just for water.
+1FX8	Glycerol channel GlpF	A membrane channel that lets glycerol through.
+1OCC	Cytochrome c oxidase	The last step of breathing inside the cell.
+1BGY	Cytochrome bc1 complex	Pumps protons in the cell's power plants.
+1JB0	Photosystem I	Catches light for photosynthesis using about a hundred chlorophylls.
+1KQF	Formate dehydrogenase	Three-part bacterial enzyme that spans the membrane.
+1NKZ	Light-harvesting complex 2	A ring of helices that gathers light.
+1RWT	Plant light-harvesting complex	Gathers sunlight in spinach.
+1A0I	T7 DNA ligase	Seals breaks in DNA.
+1AXC	PCNA with p21	A sliding clamp that rides along DNA.
+2POL	Bacterial sliding clamp	A ring that holds the copying machine on DNA.
+1TAQ	Taq polymerase	The heat-proof enzyme behind PCR.
+1D66	GAL4 on DNA	A yeast switch protein gripping its DNA site.
+1ZAA	Zif268 zinc fingers	Three fingers reading the letters of DNA.
+1YSA	GCN4 leucine zipper	Two long helices that grab DNA like tweezers.
+1TUP	p53 on DNA	The guardian protein most often broken in cancer.
+1CGP	CAP on DNA	A bacterial switch that bends DNA sharply.
+1LMB	Lambda repressor	The switch that keeps a virus asleep.
+1EHZ	Transfer RNA	The adapter that reads the genetic code.
+1PRC	Photosynthetic reaction center	The first membrane protein solved at atomic detail.
+1QJ8	OmpX	A small, neat barrel from a bacterial membrane.
+1FEP	FepA	A barrel with a plug, for importing iron.
+1QFG	FhuA	A wide barrel that brings iron into bacteria.
+1EK9	TolC	A long tunnel that pumps drugs out of bacteria.
+1IWG	AcrB	A three-part pump that makes bacteria drug resistant.
+2BG9	Nicotinic acetylcholine receptor	Turns nerve signals into muscle movement.
+1OED	Acetylcholine receptor pore	Five bundles of helices around a gate.
+3EAM	GLIC channel	A bacterial cousin of nerve receptors.
+1OTS	ClC chloride transporter	Swaps chloride and protons with antibodies attached.
+2A79	Kv1.2 potassium channel	Voltage-controlled gate that shapes nerve signals.
+3J5P	TRPV1	The sensor for heat and chili peppers.
+5VA1	hERG channel	Keeps the heart beating in rhythm.
+1S5L	Photosystem II	Splits water and makes the oxygen we breathe.
+1K4C	KcsA, high detail	Potassium ions queued in their filter.
+1AF6	Maltoporin	A channel that slides sugar into bacteria.
+1PRN	Porin	A sixteen-strand barrel from bacteria.
+1E7P	Fumarate reductase	Lets some bacteria breathe without oxygen.
+1RCX	Rubisco	Pulls carbon dioxide out of the air.
+1GAX	Valyl-tRNA synthetase	Loads the right building block onto its RNA.
+1FHA	Ferritin	A hollow ball that stores iron.
+1SVA	Simian virus 40	A virus shell made of 72 five-part clusters.
+2BUK	Satellite tobacco necrosis virus	A small virus shell with icosahedral symmetry.
+1A34	Satellite tobacco mosaic virus	A tiny plant virus with its RNA.
+1CWP	Cowpea chlorotic mottle virus	A plant virus used as a nano-container.
+4V6X	Human ribosome	The machine that builds proteins.
+4V4J	Bacterial ribosome	Reads RNA and builds protein.
+1FFK	Large ribosomal subunit	The half of the ribosome that joins amino acids.
+1J5E	Small ribosomal subunit	The half of the ribosome that reads the message.
+1I6H	RNA polymerase II	Copies DNA into RNA.
+5A63	Gamma-secretase	A membrane cutter linked to Alzheimer's disease.
+6VXX	SARS-CoV-2 spike	The closed spike of the COVID-19 virus.
+6VYB	SARS-CoV-2 spike, open	The spike with one arm raised.
+6LU7	SARS-CoV-2 main protease	A key drug target in the COVID-19 virus.
+1HXB	HIV protease	The scissors that HIV drugs jam.
+3HVT	HIV reverse transcriptase	Copies HIV's RNA into DNA.
+1HGE	Influenza hemagglutinin	The flu virus's grappling hook.
+2HTY	Influenza neuraminidase	A four-fold propeller that frees new flu viruses.
+1TBG	G protein beta-gamma	A seven-blade propeller that relays signals.
+1GP2	G protein trimer	A signal relay at rest.
+3SN6	Receptor with G protein	A signal caught crossing the membrane.
+1KX5	Nucleosome, high detail	DNA and its histone spool in fine detail.
+4CMP	Cas9	The gene-editing scissors, empty-handed.
+4OO8	Cas9 with guide	Cas9 holding its guide RNA and DNA target.
+1A4Y	Ribonuclease inhibitor	A horseshoe that grips angiogenin.
+2BNH	Ribonuclease inhibitor, free	A perfect horseshoe of helices and strands.
+1LXA	LpxA	Three-sided spiral of strands.
+1PLU	Pectate lyase	A right-handed coil of strands.
+1B3U	PP2A scaffold	A long curl of paired helices.
+2Z7X	Toll-like receptors 1 and 2	Horseshoes that detect bacteria.
+1ZIW	Toll-like receptor 3	A large horseshoe that detects viral RNA.
+1QYS	Top7	The first protein with a new shape designed by computer.
+1AO6	Serum albumin	The most common protein in blood.
+1CFD	Calmodulin	A calcium sensor, empty.
+1CLL	Calmodulin with calcium	A dumbbell that senses calcium.
+2SPC	Spectrin repeat	A springy three-helix bundle.
+1C1G	Tropomyosin	A very long coiled rod from muscle.
+1FZC	Fibrin fragment	Part of the mesh of a blood clot.
+1DEQ	Fibrinogen	The long rod that becomes blood clots.
+1XI4	Clathrin cage	A football-like cage for cell cargo.
+1VSG	Trypanosome coat protein	A disguise worn by sleeping-sickness parasites.
+1HQM	Bacterial RNA polymerase	A crab claw that copies DNA.
+5ARA	Whole ATP synthase	The complete rotary motor from cow hearts.
+1QO1	Yeast rotor with motor	The ATP motor with its spinning ring.
+3JAD	Glycine receptor	A nerve gate blocked by strychnine.
+6GDG	Adenosine receptor	The target of caffeine, with its G protein.
+5KUF	Glutamate receptor	A four-part gate for brain signals.
+1IRU	Cow proteasome	Twenty-eight parts stacked into a shredder.
+1E9H	CDK2 with cyclin A	The pair that moves the cell cycle along.
+1ATP	Protein kinase A	The model for how proteins switch each other on.
+2SRC	Src kinase	A growth switch; its altered form was the first cancer gene found.
+1BKS	Tryptophan synthase	Two enzymes joined by a hidden tunnel.
+1DGK	Hexokinase	The first step in burning sugar.
+3J3Q	HIV capsid	The whole cone-shaped shell of HIV.
+1PPB	Thrombin	The enzyme that triggers clotting.
+1SU4	Calcium pump	Resets muscles after each contraction.
+3B8E	Sodium-potassium pump	Uses a large share of your body's energy.
+1Z98	Plant aquaporin	A water channel that can close.
+3RKO	Respiratory complex I	A long membrane arm that pumps protons.
+1XFH	Glutamate transporter	A bowl that scoops up a brain signal.
+2VL0	ELIC channel	A five-fold bacterial channel.
+2OAR	MscL channel	A safety valve that opens when a bacterium swells.

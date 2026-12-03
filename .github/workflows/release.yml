@@ -1,0 +1,43 @@
+# Push a tag such as v0.1.0 to build the downloads that install.sh uses.
+name: release
+on:
+  push:
+    tags: ["v*"]
+jobs:
+  build:
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        include:
+          - { arch: x86_64, os: ubuntu-24.04 }
+          - { arch: aarch64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: rustup update stable && rustup default stable && rustup target add ${{ matrix.arch }}-unknown-linux-musl
+      - run: cargo test --release --locked
+      # musl builds need nothing from the system, so one file runs on every Linux.
+      - run: cargo build --release --locked --target ${{ matrix.arch }}-unknown-linux-musl
+      - run: |
+          f=ascii-protein-wallpaper-linux-${{ matrix.arch }}.tar.gz
+          mkdir out
+          cp target/${{ matrix.arch }}-unknown-linux-musl/release/ascii-protein-wallpaper LICENSE out/
+          tar -czf $f -C out ascii-protein-wallpaper LICENSE
+          sha256sum $f > $f.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: ascii-protein-wallpaper-linux-*
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
