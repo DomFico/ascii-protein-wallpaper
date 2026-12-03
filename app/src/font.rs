@@ -90,6 +90,7 @@ impl Face {
     }
 }
 
+#[cfg(target_os = "linux")]
 fn find(name: &str) -> Result<String, String> {
     let want = if name == "auto" {
         "JetBrains Mono,IBM Plex Mono,Ubuntu Sans Mono,DejaVu Sans Mono,monospace:spacing=100".to_string()
@@ -102,6 +103,35 @@ fn find(name: &str) -> Result<String, String> {
         .map_err(|e| format!("fc-match is needed to find fonts: {e}"))?;
     let p = String::from_utf8_lossy(&out.stdout).into_owned();
     if p.is_empty() { Err("no monospace font found".into()) } else { Ok(p) }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn find(name: &str) -> Result<String, String> {
+    let env = |k: &str| std::env::var(k).unwrap_or_default();
+    let dirs: Vec<String> = if cfg!(windows) {
+        vec![format!("{}\\Fonts", env("SystemRoot")), format!("{}\\Microsoft\\Windows\\Fonts", env("LOCALAPPDATA"))]
+    } else {
+        let home = format!("{}/Library/Fonts", env("HOME"));
+        ["/System/Library/Fonts", "/System/Library/Fonts/Supplemental", "/Library/Fonts", &home].map(String::from).to_vec()
+    };
+    let plain = |s: &str| s.to_lowercase().replace([' ', '-', '_'], "");
+    let usual: &[&str] = if cfg!(windows) { &["CascadiaMono", "consola", "cour"] } else { &["Menlo", "Monaco", "Courier New"] };
+    let asked = (name != "auto").then_some(name);
+    for want in asked.into_iter().chain(usual.iter().copied()).map(plain) {
+        let mut best: Option<std::path::PathBuf> = None;
+        for f in dirs.iter().filter_map(|d| std::fs::read_dir(d).ok()).flatten().flatten().map(|f| f.path()) {
+            let stem = plain(&f.file_stem().unwrap_or_default().to_string_lossy());
+            let font = f.extension().is_some_and(|e| ["ttf", "ttc", "otf"].iter().any(|x| e.eq_ignore_ascii_case(x)));
+            // The shortest name that fits is the regular weight.
+            if font && (stem == want || stem == format!("{want}regular")) && best.as_ref().is_none_or(|b| f.as_os_str().len() < b.as_os_str().len()) {
+                best = Some(f);
+            }
+        }
+        if let Some(f) = best {
+            return Ok(f.to_string_lossy().into_owned());
+        }
+    }
+    Err("no monospace font found".into())
 }
 
 /// Plain pixel picture: 4 bytes per pixel, blue first (what X11 wants).

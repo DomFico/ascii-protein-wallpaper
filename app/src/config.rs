@@ -232,7 +232,13 @@ fn dir(var: &str, fallback: &str) -> PathBuf {
     let base = std::env::var_os(var)
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(fallback));
+        .unwrap_or_else(|| {
+            let env = |k| PathBuf::from(std::env::var_os(k).unwrap_or_default());
+            if cfg!(windows) {
+                return env(if var == "XDG_CACHE_HOME" { "LOCALAPPDATA" } else { "APPDATA" });
+            }
+            env("HOME").join(fallback)
+        });
     let (new, old) = (base.join("ascii-protein-wallpaper"), base.join(OLD_NAME));
     if !new.exists() && old.exists() { old } else { new }
 }

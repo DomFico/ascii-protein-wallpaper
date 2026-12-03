@@ -18,6 +18,7 @@ pub fn list() -> Vec<Pick> {
 }
 
 /// Today's date as a day count, in the user's time zone.
+#[cfg(unix)]
 pub fn day() -> i64 {
     unsafe {
         let t = libc::time(std::ptr::null_mut());
@@ -25,6 +26,16 @@ pub fn day() -> i64 {
         libc::localtime_r(&t, &mut tm);
         (t as i64 + tm.tm_gmtoff as i64).div_euclid(86_400)
     }
+}
+#[cfg(windows)]
+pub fn day() -> i64 {
+    let mut t = unsafe { std::mem::zeroed() };
+    unsafe { windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut t) };
+    // Days since 1970, counting years from March so leap days come last.
+    let (m, d) = (t.wMonth as i64, t.wDay as i64);
+    let y = t.wYear as i64 - (m <= 2) as i64;
+    let from_march = (153 * ((m + 9) % 12) + 2) / 5 + d - 1;
+    y * 365 + y / 4 - y / 100 + y / 400 + from_march - 719_468
 }
 
 pub fn for_day(day: i64) -> Pick {

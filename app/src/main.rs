@@ -1,3 +1,5 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 mod config;
 mod daily;
 mod fetch;
@@ -27,6 +29,12 @@ Usage: ascii-protein-wallpaper [COMMAND]
 ";
 
 fn main() {
+    // Started without a console window, so borrow the one it was typed in.
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::System::Console::{AttachConsole, ATTACH_PARENT_PROCESS};
+        AttachConsole(ATTACH_PARENT_PROCESS);
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     let a: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
     let r = match a.as_slice() {
@@ -51,10 +59,7 @@ fn main() {
         }
         ["stop"] => desk::stop(),
         ["install"] => install(),
-        ["uninstall"] => match std::fs::remove_file(autostart()) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
-            _ => Ok(()),
-        },
+        ["uninstall"] => uninstall(),
         ["snapshot", code, file, rest @ ..] => snapshot(code, file, rest),
         ["-h" | "--help" | "help"] => {
             print!("{HELP}");
@@ -72,6 +77,7 @@ fn run() -> Result<(), String> {
     app::run()
 }
 
+#[cfg(target_os = "linux")]
 fn autostart() -> std::path::PathBuf {
     std::env::var_os("XDG_CONFIG_HOME")
         .map(std::path::PathBuf::from)
@@ -79,6 +85,7 @@ fn autostart() -> std::path::PathBuf {
         .join("autostart/ascii-protein-wallpaper.desktop")
 }
 
+#[cfg(target_os = "linux")]
 fn install() -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let exe = exe.to_string_lossy().replace('\\', "\\\\\\\\").replace('"', "\\\\\"").replace('$', "\\\\$").replace('%', "%%");
@@ -89,6 +96,61 @@ fn install() -> Result<(), String> {
     config::write_atomic(&p, text.as_bytes()).map_err(|e| e.to_string())?;
     println!("The wallpaper will start when you log in.\nAdded {}", p.display());
     Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn autostart() -> std::path::PathBuf {
+    std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
+        .join("Library/LaunchAgents/ascii-protein-wallpaper.plist")
+}
+
+#[cfg(target_os = "macos")]
+fn install() -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let exe = exe.to_string_lossy().replace('&', "&amp;").replace('<', "&lt;");
+    let text = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>Label</key><string>ascii-protein-wallpaper</string>\n<key>ProgramArguments</key><array><string>{exe}</string></array>\n<key>RunAtLoad</key><true/>\n<key>ProcessType</key><string>Interactive</string>\n</dict></plist>\n"
+    );
+    let p = autostart();
+    config::write_atomic(&p, text.as_bytes()).map_err(|e| e.to_string())?;
+    println!("The wallpaper will start when you log in.\nAdded {}", p.display());
+    Ok(())
+}
+
+#[cfg(unix)]
+fn uninstall() -> Result<(), String> {
+    match std::fs::remove_file(autostart()) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+        _ => Ok(()),
+    }
+}
+
+#[cfg(windows)]
+const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+
+#[cfg(windows)]
+fn reg(args: &[&str]) -> Result<bool, String> {
+    use std::os::windows::process::CommandExt;
+    const NO_WINDOW: u32 = 0x0800_0000;
+    let o = std::process::Command::new("reg").args(args).creation_flags(NO_WINDOW).output();
+    Ok(o.map_err(|e| e.to_string())?.status.success())
+}
+
+#[cfg(windows)]
+fn install() -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let exe = format!("\"{}\"", exe.display());
+    if !reg(&["add", RUN_KEY, "/v", "AsciiProteinWallpaper", "/t", "REG_SZ", "/d", &exe, "/f"])? {
+        return Err("could not add it to the programs that start when you log in".into());
+    }
+    println!("The wallpaper will start when you log in.");
+    Ok(())
+}
+
+#[cfg(windows)]
+fn uninstall() -> Result<(), String> {
+    // Not being there is fine too.
+    reg(&["delete", RUN_KEY, "/v", "AsciiProteinWallpaper", "/f"]).map(drop)
 }
 
 /// Draw one still picture. Used for judging looks without touching the desktop.
