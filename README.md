@@ -109,6 +109,10 @@ Real desktops, at normal speed.
 
 ![Clathrin cage (1XI4) as a desktop wallpaper](docs/gallery/1XI4.gif)
 
+**GCN4 leucine zipper (1YSA)**, two long helices gripping DNA like tweezers. Drawn as sticks, every bond showing, colored by how much each part likes water, standing still.
+
+![GCN4 leucine zipper (1YSA) as a desktop wallpaper](docs/gallery/1YSA.png)
+
 ## How it is built
 
 - `engine/` turns a structure file into colored characters. It knows nothing about desktops.
