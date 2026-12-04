@@ -93,6 +93,10 @@ Real desktops, recorded at normal speed.
 
 ![Ribonuclease inhibitor (2BNH) as a desktop wallpaper](docs/gallery/2BNH.gif)
 
+**DNA double helix (1BNA)**, small in the corner and spinning fast, with the name hidden. Colored from one end to the other.
+
+![DNA double helix (1BNA) as a desktop wallpaper](docs/gallery/1BNA.gif)
+
 ## How it is built
 
 - `engine/` turns a structure file into colored characters. It knows nothing about desktops.
