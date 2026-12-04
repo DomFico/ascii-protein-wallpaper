@@ -105,6 +105,10 @@ Real desktops, at normal speed.
 
 ![Cowpea chlorotic mottle virus (1CWP) as a desktop wallpaper](docs/gallery/1CWP.gif)
 
+**Clathrin cage (1XI4)**, zoomed in so far that its top half fills the screen. Drawn as a solid surface, one color per protein chain, turning slowly.
+
+![Clathrin cage (1XI4) as a desktop wallpaper](docs/gallery/1XI4.gif)
+
 ## How it is built
 
 - `engine/` turns a structure file into colored characters. It knows nothing about desktops.
