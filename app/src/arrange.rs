@@ -370,7 +370,7 @@ impl App {
         self.cfg.desktop.field_corner = corner;
         self.panel_shape = None;
         // The protein's name may have to make room, so lay everything out again.
-        self.rebuild()
+        self.rebuild(true)
     }
 
     /// Close, keeping or undoing the changes. It fades out, but lets clicks

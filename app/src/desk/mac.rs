@@ -4,7 +4,7 @@
 use super::{Ev, Key, Pointer, Rect, Res, Win, NOT_RUNNING, RUNNING};
 use crate::font::Canvas;
 use objc2::rc::{autoreleasepool, Retained};
-use objc2::{define_class, msg_send, MainThreadMarker, MainThreadOnly};
+use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::*;
 use objc2_core_foundation::{CFData, CFRetained, CGPoint, CGRect, CGSize};
 use objc2_core_graphics::*;
@@ -26,7 +26,9 @@ define_class!(
     impl Pane {
         #[unsafe(method(canBecomeKeyWindow))]
         fn can_become_key(&self) -> bool {
-            true
+            // The panel and arrange layer need keys; the click-through
+            // wallpaper must behave like Finder's desktop window.
+            !self.ignoresMouseEvents()
         }
         #[unsafe(method(canBecomeMainWindow))]
         fn can_become_main(&self) -> bool {
@@ -35,8 +37,43 @@ define_class!(
     }
 );
 
+#[derive(Default)]
+struct SpaceObserverIvars {
+    changed: Cell<bool>,
+}
+
+define_class!(
+    /// Records a Spaces change so the wallpaper can be presented on the new Space immediately.
+    #[unsafe(super(NSObject))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "ProteinWallpaperSpaceObserver"]
+    #[ivars = SpaceObserverIvars]
+    struct SpaceObserver;
+
+    impl SpaceObserver {
+        #[unsafe(method(spaceChanged:))]
+        fn space_changed(&self, _notification: &NSNotification) {
+            self.ivars().changed.set(true);
+        }
+    }
+);
+
+impl SpaceObserver {
+    fn new(mtm: MainThreadMarker) -> Retained<Self> {
+        let this = Self::alloc(mtm).set_ivars(SpaceObserverIvars::default());
+        unsafe { msg_send![super(this), init] }
+    }
+}
+
 /// Pictures are kept in squares, so small changes stay cheap.
 const TILE: usize = 256;
+
+fn collection_behavior() -> NSWindowCollectionBehavior {
+    NSWindowCollectionBehavior::CanJoinAllSpaces
+        | NSWindowCollectionBehavior::Stationary
+        | NSWindowCollectionBehavior::IgnoresCycle
+        | NSWindowCollectionBehavior::FullScreenNone
+}
 
 struct Surface {
     win: Retained<Pane>,
@@ -63,12 +100,11 @@ impl Surface {
         win.setHasShadow(false);
         win.setMovable(false);
         win.setHidesOnDeactivate(false);
-        win.setCollectionBehavior(
-            NSWindowCollectionBehavior::CanJoinAllSpaces
-                | NSWindowCollectionBehavior::Stationary
-                | NSWindowCollectionBehavior::IgnoresCycle
-                | NSWindowCollectionBehavior::FullScreenAuxiliary,
-        );
+        win.setCollectionBehavior(collection_behavior());
+        win.setCanHide(false);
+        win.setAnimationBehavior(NSWindowAnimationBehavior::None);
+        win.setExcludedFromWindowsMenu(true);
+        win.setMovableByWindowBackground(false);
         if let Some(v) = win.contentView() {
             v.setWantsLayer(true);
         }
@@ -146,6 +182,15 @@ impl Surface {
             unsafe { layer.setContents(Some(img)) };
         }
     }
+
+    /// Put the retained pixels back into every layer after macOS moves the
+    /// window to another Space. The new copy may otherwise stay empty until
+    /// animation happens to dirty a tile.
+    fn present(&self) {
+        self.dirty.borrow_mut().fill(true);
+        self.win.setCollectionBehavior(collection_behavior());
+        self.win.orderFrontRegardless();
+    }
 }
 
 impl Drop for Surface {
@@ -185,6 +230,7 @@ pub struct Desk {
     inside: Cell<bool>,
     had_keys: Cell<bool>,
     wheel: Cell<f64>,
+    space_observer: Retained<SpaceObserver>,
 }
 
 fn lock_file() -> std::path::PathBuf {
@@ -343,10 +389,20 @@ impl Desk {
         // No Dock icon, no menu bar.
         app.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
         app.finishLaunching();
+        let space_observer = SpaceObserver::new(mtm);
+        unsafe {
+            NSWorkspace::sharedWorkspace().notificationCenter().addObserver_selector_name_object(
+                &space_observer,
+                sel!(spaceChanged:),
+                Some(NSWorkspaceActiveSpaceDidChangeNotification),
+                None,
+            );
+        }
         Ok(Desk {
             app, mtm, _lock: f, screen: Cell::default(), wall: None, panel: None, over: None,
             panel_rect: Rect::default(), shape: Cell::default(), events: RefCell::default(), at: Cell::new((-1, -1)),
             inside: Cell::new(false), had_keys: Cell::new(false), wheel: Cell::new(0.0),
+            space_observer,
         })
     }
 
@@ -420,6 +476,10 @@ impl Desk {
         let below = CGWindowLevelForKey(CGWindowLevelKey::DesktopWindowLevelKey) as isize + 1;
         let s = self.backing();
         let wall = Surface::new(self.mtm, self.points(screen), below, s, screen.w as usize, screen.h as usize);
+        // This window covers the complete screen with a solid background.
+        // Telling WindowServer that it is opaque lets it retain the surface
+        // while Spaces slide instead of briefly exposing the desktop below.
+        wall.win.setOpaque(true);
         // Clicks on the wallpaper go to whatever is behind it.
         wall.win.setIgnoresMouseEvents(true);
         self.wall = Some(wall);
@@ -461,8 +521,12 @@ impl Desk {
         let at = Rect { x: self.panel_rect.x + part.x, y: self.panel_rect.y + part.y, ..part };
         if let Some(mut p) = self.panel.take() {
             p.win.setFrame_display(self.points(at), false);
-            p.scale = self.backing();
-            self.panel = Some(p.sized(part.w as usize, part.h as usize));
+            let scale = self.backing();
+            if (p.w, p.h) != (part.w as usize, part.h as usize) || p.scale != scale {
+                p.scale = scale;
+                p = p.sized(part.w as usize, part.h as usize);
+            }
+            self.panel = Some(p);
         }
     }
 
@@ -646,6 +710,7 @@ impl Desk {
     }
 
     pub fn poll(&mut self) -> Res<Option<Ev>> {
+        self.present_new_space();
         if let Some(e) = self.events.borrow_mut().pop_front() {
             return Ok(Some(e));
         }
@@ -670,7 +735,24 @@ impl Desk {
                 self.events.borrow_mut().push_back(Ev::Blur);
             }
         });
+        self.present_new_space();
         Ok(self.events.borrow_mut().pop_front())
+    }
+
+    fn present_new_space(&self) {
+        if !self.space_observer.ivars().changed.replace(false) {
+            return;
+        }
+        if let Some(w) = &self.wall {
+            w.present();
+            self.events.borrow_mut().push_back(Ev::Expose(Win::Wall, self.screen.get().0));
+        }
+        if let Some(p) = &self.panel {
+            if p.win.isVisible() {
+                p.present();
+                self.events.borrow_mut().push_back(Ev::Expose(Win::Panel, self.panel_rect));
+            }
+        }
     }
 
     /// Is the panel the topmost window at this point?
