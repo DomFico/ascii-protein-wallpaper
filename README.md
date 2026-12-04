@@ -113,6 +113,10 @@ Real desktops, at normal speed.
 
 ![GCN4 leucine zipper (1YSA) as a desktop wallpaper](docs/gallery/1YSA.png)
 
+**Toll-like receptors 1 and 2 (2Z7X)**, two horseshoes that detect bacteria, filling the screen. Drawn as spheres, one per atom, one color per protein chain, swaying back and forth.
+
+![Toll-like receptors 1 and 2 (2Z7X) as a desktop wallpaper](docs/gallery/2Z7X.gif)
+
 ## How it is built
 
 - `engine/` turns a structure file into colored characters. It knows nothing about desktops.
