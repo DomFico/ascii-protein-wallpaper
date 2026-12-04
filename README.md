@@ -85,6 +85,14 @@ You can change any mode's colors under `[palette]` without changing what they me
 - Drawing stops while windows cover the protein or the screen is off.
 - GNOME's Activities overview still shows your normal wallpaper. Set that to a plain dark color to match.
 
+## Gallery
+
+Real desktops, recorded at normal speed.
+
+**Ribonuclease inhibitor (2BNH)**, zoomed in so it runs off the screen. Colored by shape: helices and strands.
+
+![Ribonuclease inhibitor (2BNH) as a desktop wallpaper](docs/gallery/2BNH.gif)
+
 ## How it is built
 
 - `engine/` turns a structure file into colored characters. It knows nothing about desktops.
