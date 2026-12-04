@@ -93,6 +93,10 @@ Real desktops, recorded at normal speed.
 
 ![Ribonuclease inhibitor (2BNH) as a desktop wallpaper](docs/gallery/2BNH.gif)
 
+**Top7 (1QYS)**, the first protein with a shape designed by computer, small in the corner and spinning fast. Colored by shape.
+
+![Top7 (1QYS) as a desktop wallpaper](docs/gallery/1QYS.gif)
+
 ## How it is built
 
 - `engine/` turns a structure file into colored characters. It knows nothing about desktops.
