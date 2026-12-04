@@ -2,7 +2,7 @@
 
 Real proteins, drawn in text, turning slowly on your desktop.
 
-![A slowly turning ring-shaped protein (2POL), drawn in colored text](docs/preview.gif)
+![Demo: changing the protein, arranging it, and setting it to spin](docs/preview.gif)
 
 ## Install
 
