@@ -87,7 +87,7 @@ You can change any mode's colors under `[palette]` without changing what they me
 
 ## Gallery
 
-Real desktops, recorded at normal speed.
+Real desktops, at normal speed.
 
 **Ribonuclease inhibitor (2BNH)**, zoomed in so it runs off the screen. Colored by shape: helices and strands.
 
@@ -96,6 +96,10 @@ Real desktops, recorded at normal speed.
 **Top7 (1QYS)**, the first protein with a shape designed by computer, small in the corner and spinning fast. Colored by shape.
 
 ![Top7 (1QYS) as a desktop wallpaper](docs/gallery/1QYS.gif)
+
+**Archaeal proteasome (1PMA)**, seen from the top, looking down its central hole. Large characters, colored by shape, standing still.
+
+![Archaeal proteasome (1PMA) as a desktop wallpaper](docs/gallery/1PMA.png)
 
 ## How it is built
 
