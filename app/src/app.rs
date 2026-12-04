@@ -227,7 +227,7 @@ fn start() -> Res<()> {
     let panel = app.panel_rect();
     app.desk.make_windows(app.screen, panel, app.cfg.background(), app.cfg.desktop.field)?;
     app.shape_panel()?;
-    app.rebuild()?;
+    app.rebuild(true)?;
     app.choose();
     app.run_loop()
 }
@@ -290,7 +290,7 @@ impl App {
     }
 
     /// Redo everything that depends on settings or screen size.
-    fn rebuild(&mut self) -> Res<()> {
+    fn rebuild(&mut self, reset_panel: bool) -> Res<()> {
         match Face::for_protein(&self.cfg.text, self.dpi) {
             Ok(f) => self.face = f,
             Err(e) => self.say(&e),
@@ -313,8 +313,10 @@ impl App {
         self.view = self.cfg.engine_view(cols, rows, (self.face.w as f32, self.face.h as f32), (a.w as f32, a.h as f32));
         self.view.offset = ((a.x - m.x) as f32, (a.y - m.y) as f32);
         self.view.axis = self.axis;
-        self.word_x.clear();
-        self.held = None;
+        if reset_panel {
+            self.word_x.clear();
+            self.held = None;
+        }
         self.shown = vec![BLANK; cols * rows];
         self.renderer.reset();
         self.draw_info();
@@ -423,12 +425,18 @@ impl App {
         if c != self.cfg {
             let bar = |c: &Config| (c.desktop.match_menu_bar, c.background());
             let (old, new) = (bar(&self.cfg), bar(&c));
+            // Menu words are meant to slide when their values change. Keep
+            // their positions unless the panel itself moves or changes font;
+            // clearing them here made color and motion clicks flash.
+            let reset_panel = self.cfg.text.font != c.text.font
+                || self.cfg.desktop.monitor != c.desktop.monitor
+                || self.cfg.desktop.field_corner != c.desktop.field_corner;
             self.cfg = c;
             if old != new {
                 self.desk.match_bar(new.0, new.1);
             }
             self.measure()?;
-            self.rebuild()?;
+            self.rebuild(reset_panel)?;
             self.choose();
         }
         Ok(())
@@ -691,7 +699,7 @@ impl App {
                 if v != self.cfg.text.size {
                     self.cfg.text.size = v;
                     self.later("text.size", format!("{v:.1}"));
-                    self.rebuild()?;
+                    self.rebuild(false)?;
                 }
             }
             Action::Zoom => {
@@ -1056,13 +1064,13 @@ impl App {
             Ev::Pasted(t) => self.pasted(&t),
             Ev::Screen => {
                 self.measure()?;
-                self.rebuild()?;
+                self.rebuild(true)?;
             }
             Ev::Area => {
                 let old = (self.screen, self.mon, self.area);
                 self.measure()?;
                 if old != (self.screen, self.mon, self.area) {
-                    self.rebuild()?;
+                    self.rebuild(true)?;
                 }
             }
             // Left over from an arrange layer that has just closed.
