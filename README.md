@@ -101,6 +101,10 @@ Real desktops, at normal speed.
 
 ![Archaeal proteasome (1PMA) as a desktop wallpaper](docs/gallery/1PMA.png)
 
+**Cowpea chlorotic mottle virus (1CWP)**, the virus's whole outer shell, small in the middle and spinning fast. One color per protein chain.
+
+![Cowpea chlorotic mottle virus (1CWP) as a desktop wallpaper](docs/gallery/1CWP.gif)
+
 ## How it is built
 
 - `engine/` turns a structure file into colored characters. It knows nothing about desktops.
