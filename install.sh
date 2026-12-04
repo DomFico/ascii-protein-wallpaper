@@ -117,6 +117,7 @@ On Ubuntu: log out, click the gear on the login screen, and pick \"Ubuntu on Xor
         echo "Installed. It will start when you log in."
     fi
     name_it
+    echo "Start it again with: $NAME start"
 }
 
 # Runs only once the whole file has arrived.

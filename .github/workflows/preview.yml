@@ -36,6 +36,7 @@ jobs:
           $B >> shots/log.txt 2>&1
           $B stop; sleep 1; kill -0 $P 2>/dev/null && echo "still running" >> shots/log.txt
           cat shots/log.txt
+          echo "== start"; zsh -c "$B start"; sleep 4; pgrep -fl release/ascii; $B start; echo "second: $?"; $B stop; sleep 2; pgrep -fl release/ascii || echo stopped
           echo "== installer"; mkdir rel; cp target/release/ascii-protein-wallpaper LICENSE rel/
           F=ascii-protein-wallpaper-mac-aarch64.tar.gz; tar -czf $F -C rel ascii-protein-wallpaper LICENSE; shasum -a 256 $F > $F.sha256
           APW_FROM=file://$PWD sh install.sh; pgrep -fl .local/bin/ascii; plutil -lint ~/Library/LaunchAgents/ascii-protein-wallpaper.plist
@@ -99,6 +100,11 @@ jobs:
           go stop; Start-Sleep 1; "exited after stop: $($p.HasExited)" | Tee-Object -Append shots/log.txt
           shot '6-stopped'; Get-Content shots/err.txt
           (Get-ChildItem C:\Windows\Fonts -Include *consol*,*casc*,cour*,lucon* -Recurse).Name -join ' '
+          echo '== start'; $full = (Resolve-Path $B).Path
+          cmd /c start /wait cmd /c "$full start"
+          Start-Sleep 4; "running: $(@(Get-Process ascii-protein-wallpaper -ErrorAction SilentlyContinue).Count)"
+          $again = Start-Process -Wait -PassThru -NoNewWindow $B start; "second: $($again.ExitCode)"
+          go stop; Start-Sleep 2; "left: $(@(Get-Process ascii-protein-wallpaper -ErrorAction SilentlyContinue).Count)"
           echo '== installer'
           $f = 'ascii-protein-wallpaper-windows-x86_64.exe'; mkdir rel | Out-Null; copy $B "rel\$f"
           "$((Get-FileHash $B).Hash.ToLower())  $f" | Out-File -Encoding ascii "rel\$f.sha256"

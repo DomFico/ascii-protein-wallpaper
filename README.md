@@ -29,7 +29,7 @@ On Linux, `echo $XDG_SESSION_TYPE` says whether you have X11 or Wayland. On Ubun
 
 **Stop it:** `ascii-protein-wallpaper stop`
 
-**Start it again:** `ascii-protein-wallpaper`
+**Start it again:** `ascii-protein-wallpaper start`
 
 **Remove it on Mac or Linux:**
 `curl -fsSL https://raw.githubusercontent.com/DomFico/ascii-protein-wallpaper/main/install.sh | sh -s -- --remove`

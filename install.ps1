@@ -40,7 +40,8 @@
     $env:Path += ";$dir"
     $p = Start-Process $exe -PassThru
     Start-Sleep 2
-    if ($p.HasExited) { Write-Host "Installed, but it could not start. Run $exe to see why."; return }
+    if ($p.HasExited) { Write-Host "Installed, but it could not start. To see why, run: $name start"; return }
     Write-Host 'Done. Your protein is on the desktop.'
     Write-Host "Stop it any time with: $name stop"
+    Write-Host "Start it again with: $name start"
 }

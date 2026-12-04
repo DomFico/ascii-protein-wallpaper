@@ -15,8 +15,9 @@ ascii-protein-wallpaper - real proteins, drawn in text, on your desktop
 
 Usage: ascii-protein-wallpaper [COMMAND]
 
-  (no command)          start the wallpaper
+  start                 start the wallpaper in the background
   stop                  stop it
+  (no command)          run it here, until this terminal closes
   show CODE             show a protein (PDB or AlphaFold code)
   random                show a random pick from the list
   daily                 show the protein of the day
@@ -28,12 +29,15 @@ Usage: ascii-protein-wallpaper [COMMAND]
   snapshot CODE FILE.png [--size 1920x1080] [--turn DEGREES] [--set NAME=VALUE]...
 ";
 
+/// Set for the copy that `start` leaves running.
+const BACKGROUND: &str = "APW_BACKGROUND";
+
 fn main() {
     // Started without a console window, so borrow the one it was typed in.
     #[cfg(windows)]
-    unsafe {
+    if std::env::var_os(BACKGROUND).is_none() {
         use windows_sys::Win32::System::Console::{AttachConsole, ATTACH_PARENT_PROCESS};
-        AttachConsole(ATTACH_PARENT_PROCESS);
+        unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
     }
     let args: Vec<String> = std::env::args().skip(1).collect();
     let a: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
@@ -57,6 +61,7 @@ fn main() {
             }
             Ok(())
         }
+        ["start"] => start(),
         ["stop"] => desk::stop(),
         ["install"] => install(),
         ["uninstall"] => uninstall(),
@@ -75,6 +80,43 @@ fn main() {
 
 fn run() -> Result<(), String> {
     app::run()
+}
+
+/// Start a copy that is free of this terminal, and wait to see that it works.
+fn start() -> Result<(), String> {
+    use std::process::{Command, Stdio};
+    let fail = |e: std::io::Error| format!("It could not start: {e}");
+    let log = config::cache_dir().join("start.log");
+    config::write_atomic(&log, b"").map_err(fail)?;
+    let out = std::fs::OpenOptions::new().append(true).open(&log).map_err(fail)?;
+    let mut c = Command::new(std::env::current_exe().map_err(fail)?);
+    c.env(BACKGROUND, "1").stdin(Stdio::null()).stdout(Stdio::null()).stderr(out);
+    if let Some(home) = std::env::home_dir() {
+        c.current_dir(home);
+    }
+    #[cfg(unix)]
+    unsafe {
+        use std::os::unix::process::CommandExt;
+        c.pre_exec(|| {
+            libc::setsid();
+            Ok(())
+        });
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0000_0008); // DETACHED_PROCESS
+    }
+    let mut child = c.spawn().map_err(fail)?;
+    for _ in 0..20 {
+        if child.try_wait().map_err(fail)?.is_some() {
+            let why = std::fs::read_to_string(&log).unwrap_or_default();
+            return Err(if why.trim().is_empty() { "It could not start.".into() } else { why.trim().into() });
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    println!("Started. You can close this terminal.");
+    Ok(())
 }
 
 #[cfg(target_os = "linux")]

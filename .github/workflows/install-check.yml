@@ -13,6 +13,11 @@ jobs:
       - run: |
           curl -fsSL https://raw.githubusercontent.com/DomFico/ascii-protein-wallpaper/main/install.sh | sh
           sleep 5; pgrep -fl .local/bin/ascii
+          B=ascii-protein-wallpaper
+          $B stop; sleep 2; if pgrep -f .local/bin/ascii; then exit 1; fi
+          zsh -c "$B start"; sleep 4; pgrep -fl .local/bin/ascii
+          if $B start; then exit 1; fi
+          $B stop
   windows:
     strategy:
       fail-fast: false
@@ -23,3 +28,9 @@ jobs:
         run: |
           irm https://raw.githubusercontent.com/DomFico/ascii-protein-wallpaper/main/install.ps1 | iex
           Start-Sleep 5; Get-Process ascii-protein-wallpaper -ErrorAction Stop
+          $b = "$env:LOCALAPPDATA\Programs\ascii-protein-wallpaper\ascii-protein-wallpaper.exe"
+          Start-Process -Wait $b stop; Start-Sleep 2
+          if (Get-Process ascii-protein-wallpaper -ErrorAction SilentlyContinue) { exit 1 }
+          cmd /c start /wait cmd /c "$b start"
+          Start-Sleep 4; Get-Process ascii-protein-wallpaper -ErrorAction Stop
+          Start-Process -Wait $b stop
