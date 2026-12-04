@@ -2,7 +2,7 @@
 
 Real proteins, drawn in text, turning slowly on your desktop.
 
-![Green fluorescent protein drawn in text](docs/preview.png)
+![A slowly turning ring-shaped protein (2POL), drawn in colored text](docs/preview.gif)
 
 ## Install
 
